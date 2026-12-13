@@ -452,7 +452,7 @@ jobs:
       - uses: wiroai/Wiro-Action@v1
         with:
           api-key: ${{ secrets.WIRO_API_KEY }}
-          model: openai/gpt-image-2
+          model: openai/gpt-image-2-6-sunburst
           prompt: >-
             A clean social media card with the headline "${{ inputs.title }}" in large,
             bold type, plenty of white space and one simple abstract shape in a corner

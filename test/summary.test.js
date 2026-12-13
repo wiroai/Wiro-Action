@@ -39,13 +39,13 @@ describe('job summary', () => {
 
   it('shows the answer and token counts of an LLM', () => {
     const markdown = llmSummary({
-      modelId: 'openai/gpt-5-nano',
-      cost: '0.0001923',
+      modelId: 'openai/gpt-6-luna',
+      cost: '0.0003021',
       finishReason: 'stop',
       usage: { prompt_tokens: 1646, completion_tokens: 275 },
       text: 'A | pipe\nand a second line',
     });
-    assert.match(markdown, /\| 1646 \| 275 \| 0\.0001923 \| stop \|/);
+    assert.match(markdown, /\| 1646 \| 275 \| 0\.0003021 \| stop \|/);
     assert.ok(markdown.endsWith('A | pipe\nand a second line\n'));
   });
 });
