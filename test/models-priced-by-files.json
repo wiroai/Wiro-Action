@@ -1,0 +1,492 @@
+{
+  "about": "The Wiro AI models priced by how many files a run gets (a QUANTITY price option), from the public Tool/List on 2026-12-22: every price option, and the settings the options name.",
+  "models": [
+    {
+      "slug": "ai-sage/gigaam-v4",
+      "dynamicprice": [
+        {"inputs": {"inputVideo": "QUANTITY:1"}, "price": 4e-05, "priceMethod": "per-input-video-second"},
+        {"inputs": {"inputAudio": "QUANTITY:1"}, "price": 4e-05, "priceMethod": "per-input-audio-second"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputAudio", "type": "combinefileinput", "required": false, "maxinputlength": 1},
+            {"id": "inputVideo", "type": "combinefileinput", "required": false, "maxinputlength": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-flex",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 8}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-klein-4b",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.014, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.014, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-klein-9b",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.015, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.015, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-klein-base-4b",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.009, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.009, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-klein-base-9b",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.011, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.011, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "black-forest-labs/flux-2-pro",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-megapixel"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-megapixel"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 8}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "bytedance/seedream-v5-pro",
+      "dynamicprice": [
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:2"}, "price": 0.048, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:2"}, "price": 0.093, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:3"}, "price": 0.051, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:3"}, "price": 0.096, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:4"}, "price": 0.054, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:4"}, "price": 0.099, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:5"}, "price": 0.057, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:5"}, "price": 0.102, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:6"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:6"}, "price": 0.105, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:7"}, "price": 0.063, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:7"}, "price": 0.108, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:8"}, "price": 0.066, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:8"}, "price": 0.111, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:9"}, "price": 0.069, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:9"}, "price": 0.114, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:10"}, "price": 0.072, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:10"}, "price": 0.117, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k"}, "price": 0.045, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k"}, "price": 0.09, "priceMethod": "per-run"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 10},
+            {"id": "resolution", "type": "select", "required": true, "defaultvalue": "1k", "options": [{"value": "1k"}, {"value": "2k"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "bytedance/seedream-v5-pro-uncensored",
+      "dynamicprice": [
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:2"}, "price": 0.048, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:2"}, "price": 0.093, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:3"}, "price": 0.051, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:3"}, "price": 0.096, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:4"}, "price": 0.054, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:4"}, "price": 0.099, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:5"}, "price": 0.057, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:5"}, "price": 0.102, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:6"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:6"}, "price": 0.105, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:7"}, "price": 0.063, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:7"}, "price": 0.108, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:8"}, "price": 0.066, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:8"}, "price": 0.111, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:9"}, "price": 0.069, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:9"}, "price": 0.114, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k", "inputImage": "QUANTITY:10"}, "price": 0.072, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k", "inputImage": "QUANTITY:10"}, "price": 0.117, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "1k"}, "price": 0.045, "priceMethod": "per-run"},
+        {"inputs": {"resolution": "2k"}, "price": 0.09, "priceMethod": "per-run"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 10},
+            {"id": "resolution", "type": "select", "required": true, "defaultvalue": "1k", "options": [{"value": "1k"}, {"value": "2k"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "cactus-compute/mirage",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:100"}, "price": 0.51, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:98"}, "price": 0.5, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:96"}, "price": 0.49, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:94"}, "price": 0.48, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:92"}, "price": 0.47, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:90"}, "price": 0.46, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:88"}, "price": 0.45, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:86"}, "price": 0.44, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:84"}, "price": 0.43, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:82"}, "price": 0.42, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:80"}, "price": 0.41, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:78"}, "price": 0.4, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:76"}, "price": 0.39, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:74"}, "price": 0.38, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:72"}, "price": 0.37, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:70"}, "price": 0.36, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:68"}, "price": 0.35, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:66"}, "price": 0.34, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:64"}, "price": 0.33, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:62"}, "price": 0.32, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:60"}, "price": 0.31, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:58"}, "price": 0.3, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:56"}, "price": 0.29, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:54"}, "price": 0.28, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:52"}, "price": 0.27, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:50"}, "price": 0.26, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:48"}, "price": 0.25, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:46"}, "price": 0.24, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:44"}, "price": 0.23, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:42"}, "price": 0.22, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:40"}, "price": 0.21, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:38"}, "price": 0.2, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:36"}, "price": 0.19, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:34"}, "price": 0.18, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:32"}, "price": 0.17, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:30"}, "price": 0.16, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:28"}, "price": 0.15, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:26"}, "price": 0.14, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:24"}, "price": 0.13, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:22"}, "price": 0.12, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:20"}, "price": 0.11, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:18"}, "price": 0.1, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:16"}, "price": 0.09, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:14"}, "price": 0.08, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:12"}, "price": 0.07, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:10"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:8"}, "price": 0.05, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:6"}, "price": 0.04, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4"}, "price": 0.03, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2"}, "price": 0.02, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1"}, "price": 0.01, "priceMethod": "per-run"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": true, "maxinputlength": 100}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "ideogram/v4-6",
+      "dynamicprice": [
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "auto", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "auto", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "auto_4k", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "auto_4k", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "1152x2048", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "1152x2048", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2048x1152", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2048x1152", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2048x2048", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2048x2048", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2304x4096", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "2304x4096", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "4096x2304", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "4096x2304", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "4096x4096", "inputImage": "QUANTITY:0"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "very_low", "size": "4096x4096", "inputImage": "QUANTITY:1"}, "price": 0.008, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "auto", "inputImage": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "auto", "inputImage": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "auto_4k", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "auto_4k", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "1152x2048", "inputImage": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "1152x2048", "inputImage": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2048x1152", "inputImage": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2048x1152", "inputImage": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2048x2048", "inputImage": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2048x2048", "inputImage": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2304x4096", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "2304x4096", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "4096x2304", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "4096x2304", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "4096x4096", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "low", "size": "4096x4096", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "auto", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "auto", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "auto_4k", "inputImage": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "auto_4k", "inputImage": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "1152x2048", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "1152x2048", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2048x1152", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2048x1152", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2048x2048", "inputImage": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2048x2048", "inputImage": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2304x4096", "inputImage": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "2304x4096", "inputImage": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "4096x2304", "inputImage": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "4096x2304", "inputImage": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "4096x4096", "inputImage": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "medium", "size": "4096x4096", "inputImage": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "auto", "inputImage": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "auto", "inputImage": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "auto_4k", "inputImage": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "auto_4k", "inputImage": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "1152x2048", "inputImage": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "1152x2048", "inputImage": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2048x1152", "inputImage": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2048x1152", "inputImage": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2048x2048", "inputImage": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2048x2048", "inputImage": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2304x4096", "inputImage": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "2304x4096", "inputImage": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "4096x2304", "inputImage": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "4096x2304", "inputImage": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "4096x4096", "inputImage": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "generate", "quality": "high", "size": "4096x4096", "inputImage": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "auto", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "auto", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "auto_4k", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "auto_4k", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "1152x2048", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "1152x2048", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2048x1152", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2048x1152", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2048x2048", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2048x2048", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2304x4096", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "2304x4096", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "4096x2304", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "4096x2304", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "4096x4096", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "very_low", "size": "4096x4096", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "auto", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "auto", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "auto_4k", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "auto_4k", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "1152x2048", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "1152x2048", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2048x1152", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2048x1152", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2048x2048", "referenceImages": "QUANTITY:0"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2048x2048", "referenceImages": "QUANTITY:1"}, "price": 0.03, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2304x4096", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "2304x4096", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "4096x2304", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "4096x2304", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "4096x4096", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "low", "size": "4096x4096", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "auto", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "auto", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "auto_4k", "referenceImages": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "auto_4k", "referenceImages": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "1152x2048", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "1152x2048", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2048x1152", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2048x1152", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2048x2048", "referenceImages": "QUANTITY:0"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2048x2048", "referenceImages": "QUANTITY:1"}, "price": 0.06, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2304x4096", "referenceImages": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "2304x4096", "referenceImages": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "4096x2304", "referenceImages": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "4096x2304", "referenceImages": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "4096x4096", "referenceImages": "QUANTITY:0"}, "price": 0.12, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "medium", "size": "4096x4096", "referenceImages": "QUANTITY:1"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "auto", "referenceImages": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "auto", "referenceImages": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "auto_4k", "referenceImages": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "auto_4k", "referenceImages": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "1152x2048", "referenceImages": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "1152x2048", "referenceImages": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2048x1152", "referenceImages": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2048x1152", "referenceImages": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2048x2048", "referenceImages": "QUANTITY:0"}, "price": 0.1, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2048x2048", "referenceImages": "QUANTITY:1"}, "price": 0.22, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2304x4096", "referenceImages": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "2304x4096", "referenceImages": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "4096x2304", "referenceImages": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "4096x2304", "referenceImages": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "4096x4096", "referenceImages": "QUANTITY:0"}, "price": 0.2, "priceMethod": "per-output-file"},
+        {"inputs": {"route": "remix", "quality": "high", "size": "4096x4096", "referenceImages": "QUANTITY:1"}, "price": 0.6, "priceMethod": "per-output-file"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 5},
+            {"id": "route", "type": "select", "required": true, "defaultvalue": "generate", "options": [{"value": "generate"}, {"value": "remix"}]},
+            {"id": "quality", "type": "select", "required": true, "defaultvalue": "very_low", "options": [{"value": "very_low"}, {"value": "low"}, {"value": "medium"}, {"value": "high"}]},
+            {"id": "size", "type": "select", "required": true, "defaultvalue": "auto", "options": [{"value": "auto"}, {"value": "auto_4k"}, {"value": "1152x2048"}, {"value": "2048x1152"}, {"value": "2048x2048"}, {"value": "2304x4096"}, {"value": "4096x2304"}, {"value": "4096x4096"}]},
+            {"id": "referenceImages", "type": "combinefileinput", "required": false, "maxinputlength": 4}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "inworld/voice-isolator",
+      "dynamicprice": [
+        {"inputs": {"inputVideo": "QUANTITY:1"}, "price": 0.0004, "priceMethod": "per-input-video-second"},
+        {"inputs": {"inputAudio": "QUANTITY:1"}, "price": 0.0004, "priceMethod": "per-input-audio-second"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputAudio", "type": "combinefileinput", "required": false, "maxinputlength": 1},
+            {"id": "inputVideo", "type": "combinefileinput", "required": false, "maxinputlength": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "nvidia/nemotron-3-5-transcribe-30b-a4b",
+      "dynamicprice": [
+        {"inputs": {"inputVideo": "QUANTITY:1"}, "price": 4e-05, "priceMethod": "per-input-video-second"},
+        {"inputs": {"inputAudio": "QUANTITY:1"}, "price": 4e-05, "priceMethod": "per-input-audio-second"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputAudio", "type": "combinefileinput", "required": false, "maxinputlength": 1},
+            {"id": "inputVideo", "type": "combinefileinput", "required": false, "maxinputlength": 1}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "qwen/qwen-image-2-1",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:1", "aspectRatio": "auto", "samples": "1"}, "price": 0.05, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "aspectRatio": "auto", "samples": "2"}, "price": 0.1, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "aspectRatio": "auto", "samples": "3"}, "price": 0.15, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "aspectRatio": "auto", "samples": "4"}, "price": 0.2, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "samples": "1"}, "price": 0.13, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "samples": "2"}, "price": 0.26, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "samples": "3"}, "price": 0.39, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "samples": "4"}, "price": 0.52, "priceMethod": "per-run"},
+        {"inputs": {"aspectRatio": "auto", "width": "0", "height": "0", "samples": "1"}, "price": 0.03, "priceMethod": "per-run"},
+        {"inputs": {"aspectRatio": "auto", "width": "0", "height": "0", "samples": "2"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"aspectRatio": "auto", "width": "0", "height": "0", "samples": "3"}, "price": 0.09, "priceMethod": "per-run"},
+        {"inputs": {"aspectRatio": "auto", "width": "0", "height": "0", "samples": "4"}, "price": 0.12, "priceMethod": "per-run"},
+        {"inputs": {"samples": "1"}, "price": 0.04, "priceMethod": "per-run"},
+        {"inputs": {"samples": "2"}, "price": 0.08, "priceMethod": "per-run"},
+        {"inputs": {"samples": "3"}, "price": 0.12, "priceMethod": "per-run"},
+        {"inputs": {"samples": "4"}, "price": 0.16, "priceMethod": "per-run"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": false, "maxinputlength": 10},
+            {"id": "aspectRatio", "type": "select", "required": false, "defaultvalue": "auto", "options": [{"value": "auto"}, {"value": "1:1"}, {"value": "4:3"}, {"value": "3:4"}, {"value": "3:2"}, {"value": "2:3"}, {"value": "16:9"}, {"value": "9:16"}]},
+            {"id": "samples", "type": "number", "required": false, "defaultvalue": "1", "minvalue": "1", "maxvalue": "4"},
+            {"id": "width", "type": "number", "required": false, "defaultvalue": "0", "minvalue": "0", "maxvalue": "2752"},
+            {"id": "height", "type": "number", "required": false, "defaultvalue": "0", "minvalue": "0", "maxvalue": "2752"}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "sensenova/sensenova-u1-6-8b-vqa",
+      "dynamicprice": [
+        {"inputs": {"inputImage": "QUANTITY:1", "max_new_tokens": "256"}, "price": 0.01, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2", "max_new_tokens": "256"}, "price": 0.02, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:3", "max_new_tokens": "256"}, "price": 0.03, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4", "max_new_tokens": "256"}, "price": 0.04, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:5", "max_new_tokens": "256"}, "price": 0.05, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "max_new_tokens": "512"}, "price": 0.02, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2", "max_new_tokens": "512"}, "price": 0.04, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:3", "max_new_tokens": "512"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4", "max_new_tokens": "512"}, "price": 0.08, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:5", "max_new_tokens": "512"}, "price": 0.1, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "max_new_tokens": "1024"}, "price": 0.03, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2", "max_new_tokens": "1024"}, "price": 0.06, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:3", "max_new_tokens": "1024"}, "price": 0.09, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4", "max_new_tokens": "1024"}, "price": 0.12, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:5", "max_new_tokens": "1024"}, "price": 0.15, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "max_new_tokens": "2048"}, "price": 0.05, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2", "max_new_tokens": "2048"}, "price": 0.1, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:3", "max_new_tokens": "2048"}, "price": 0.15, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4", "max_new_tokens": "2048"}, "price": 0.2, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:5", "max_new_tokens": "2048"}, "price": 0.25, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:1", "max_new_tokens": "4096"}, "price": 0.09, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:2", "max_new_tokens": "4096"}, "price": 0.18, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:3", "max_new_tokens": "4096"}, "price": 0.27, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:4", "max_new_tokens": "4096"}, "price": 0.36, "priceMethod": "per-run"},
+        {"inputs": {"inputImage": "QUANTITY:5", "max_new_tokens": "4096"}, "price": 0.45, "priceMethod": "per-run"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputImage", "type": "combinefileinput", "required": true, "maxinputlength": 5},
+            {"id": "max_new_tokens", "type": "select", "required": false, "defaultvalue": "1024", "options": [{"value": "256"}, {"value": "512"}, {"value": "1024"}, {"value": "2048"}, {"value": "4096"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "wiro/speech-restoration",
+      "dynamicprice": [
+        {"inputs": {"inputVideo": "QUANTITY:1"}, "price": 0.0004, "priceMethod": "per-input-video-second"},
+        {"inputs": {"inputAudio": "QUANTITY:1"}, "price": 0.0004, "priceMethod": "per-input-audio-second"}
+      ],
+      "parameters": [
+        {
+          "items": [
+            {"id": "inputAudio", "type": "combinefileinput", "required": false, "maxinputlength": 1},
+            {"id": "inputVideo", "type": "combinefileinput", "required": false, "maxinputlength": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

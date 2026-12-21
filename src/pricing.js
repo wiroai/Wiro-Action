@@ -105,15 +105,26 @@ export function runValues(tool, params) {
   return { ...values, ...params };
 }
 
-/** @param {unknown} value */
-function isQuantity(value) {
-  return typeof value === 'string' && value.includes('QUANTITY:');
+/**
+ * How many files a price row's `QUANTITY:n` input asks for, or null for a setting.
+ * @param {unknown} expected
+ */
+function filesAsked(expected) {
+  const match = /^QUANTITY:(\d+)$/.exec(String(expected));
+  return match ? Number(match[1]) : null;
 }
 
-/** @param {unknown} value */
-function countItems(value) {
-  if (Array.isArray(value)) return value.length;
-  return value ? 1 : 0;
+/**
+ * The files a field holds, as the Run API reads them: the entries of a list, or of a text
+ * with commas, without the blank ones.
+ * @param {unknown} value
+ * @returns {unknown[]}
+ */
+function filesIn(value) {
+  let files = Array.isArray(value) ? value : [value];
+  // The comma inside a data URI (`;base64,`) does not start another file.
+  if (typeof value === 'string') files = value.split(/(?<!;base64),/);
+  return files.filter((file) => (typeof file === 'string' ? file.trim() : file));
 }
 
 /**
@@ -186,9 +197,35 @@ function rowPrice(row, tool, selected, discounted) {
 }
 
 /**
- * The price of one run, from the model's price list and the values the run sends. The first
- * row whose values all match wins; rows that count files (`QUANTITY:n`) take the highest
- * count at or below the number of files sent.
+ * The price list row Wiro bills a run by. A row fits when each of its inputs does: a setting
+ * equals the run's value, and a field with `QUANTITY:n` holds at least n files. Of the rows
+ * that fit, the one asking for the most files wins, all its fields together, and the first in
+ * the list wins a tie. So a list that counts no files is billed by its first row that fits.
+ * @param {any[]} rows
+ * @param {Record<string, unknown>} selected
+ */
+function billedRow(rows, selected) {
+  let billed;
+  let mostFiles = -1;
+  for (const row of rows) {
+    const inputs = row.inputs && typeof row.inputs === 'object' ? row.inputs : {};
+    let files = 0;
+    const fits = Object.entries(inputs).every(([key, expected]) => {
+      const asked = filesAsked(expected);
+      if (asked === null) return sameValue(expected, selected[key]);
+      files += asked;
+      return asked <= filesIn(selected[key]).length;
+    });
+    if (fits && files > mostFiles) {
+      billed = row;
+      mostFiles = files;
+    }
+  }
+  return billed;
+}
+
+/**
+ * The price of one run, from the model's price list and the values the run sends.
  * @param {any} tool Tool/Detail `tool[0]`
  * @param {Record<string, unknown>} values from runValues, with files as arrays
  * @returns {StepPrice}
@@ -214,29 +251,8 @@ export function priceStep(tool, values) {
     if (value !== undefined && value !== null && value !== '') selected[key] = value;
   }
 
-  let best;
-  for (const [index, row] of rows.entries()) {
-    const inputs = row.inputs && typeof row.inputs === 'object' ? row.inputs : {};
-    const entries = Object.entries(inputs);
-    const counted = entries.filter(([, expected]) => isQuantity(expected));
-    if (!counted.length) {
-      if (entries.every(([key, expected]) => sameValue(expected, selected[key]))) {
-        return rowPrice(row, tool, selected, discounted);
-      }
-      continue;
-    }
-    const plainMatch = entries
-      .filter(([, expected]) => !isQuantity(expected))
-      .every(([key, expected]) => sameValue(expected, selected[key]));
-    if (!plainMatch) continue;
-    for (const [key, expected] of counted) {
-      const wanted = parseInt(String(expected).split('QUANTITY:')[1], 10);
-      const sent = countItems(selected[key]);
-      if (wanted === sent) return rowPrice(row, tool, selected, discounted);
-      if (wanted <= sent && (!best || wanted > best.wanted)) best = { wanted, index };
-    }
-  }
-  if (best) return rowPrice(rows[best.index], tool, selected, discounted);
+  const row = billedRow(rows, selected);
+  if (row) return rowPrice(row, tool, selected, discounted);
   return { kind: 'unknown' };
 }
 
@@ -249,8 +265,7 @@ export function priceStep(tool, values) {
 export function priceModelRun(tool, params, files = {}) {
   const values = runValues(tool, params);
   for (const [id, paths] of Object.entries(files)) {
-    const urls = params[id] === undefined ? [] : Array.isArray(params[id]) ? params[id] : [params[id]];
-    values[id] = [...urls, ...paths];
+    values[id] = [...filesIn(params[id]), ...paths];
   }
   return priceStep(tool, values);
 }

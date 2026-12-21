@@ -29614,7 +29614,7 @@ function create(patterns, options) {
 }
 
 // src/version.js
-var VERSION = "1.1.1";
+var VERSION = "1.1.2";
 var USER_AGENT = `wiro-action/${VERSION} (+https://github.com/wiroai/Wiro-Action)`;
 
 // src/files.js
@@ -29999,12 +29999,14 @@ function runValues(tool, params) {
   }
   return { ...values, ...params };
 }
-function isQuantity(value) {
-  return typeof value === "string" && value.includes("QUANTITY:");
+function filesAsked(expected) {
+  const match3 = /^QUANTITY:(\d+)$/.exec(String(expected));
+  return match3 ? Number(match3[1]) : null;
 }
-function countItems(value) {
-  if (Array.isArray(value)) return value.length;
-  return value ? 1 : 0;
+function filesIn(value) {
+  let files = Array.isArray(value) ? value : [value];
+  if (typeof value === "string") files = value.split(/(?<!;base64),/);
+  return files.filter((file) => typeof file === "string" ? file.trim() : file);
 }
 function sameValue(expected, actual) {
   if (actual === void 0 || actual === null || actual === "") return false;
@@ -30057,6 +30059,25 @@ function rowPrice(row, tool, selected, discounted) {
       return { kind: "unknown", method };
   }
 }
+function billedRow(rows, selected) {
+  let billed;
+  let mostFiles = -1;
+  for (const row of rows) {
+    const inputs = row.inputs && typeof row.inputs === "object" ? row.inputs : {};
+    let files = 0;
+    const fits = Object.entries(inputs).every(([key, expected]) => {
+      const asked = filesAsked(expected);
+      if (asked === null) return sameValue(expected, selected[key]);
+      files += asked;
+      return asked <= filesIn(selected[key]).length;
+    });
+    if (fits && files > mostFiles) {
+      billed = row;
+      mostFiles = files;
+    }
+  }
+  return billed;
+}
 function priceStep(tool, values) {
   const discount = toNumber(tool?.discount);
   const discounted = (amount) => roundUsd(discount > 0 ? amount * (1 - discount / 100) : amount);
@@ -30073,34 +30094,14 @@ function priceStep(tool, values) {
   for (const [key, value] of Object.entries(values)) {
     if (value !== void 0 && value !== null && value !== "") selected[key] = value;
   }
-  let best;
-  for (const [index, row] of rows.entries()) {
-    const inputs = row.inputs && typeof row.inputs === "object" ? row.inputs : {};
-    const entries = Object.entries(inputs);
-    const counted = entries.filter(([, expected]) => isQuantity(expected));
-    if (!counted.length) {
-      if (entries.every(([key, expected]) => sameValue(expected, selected[key]))) {
-        return rowPrice(row, tool, selected, discounted);
-      }
-      continue;
-    }
-    const plainMatch = entries.filter(([, expected]) => !isQuantity(expected)).every(([key, expected]) => sameValue(expected, selected[key]));
-    if (!plainMatch) continue;
-    for (const [key, expected] of counted) {
-      const wanted = parseInt(String(expected).split("QUANTITY:")[1], 10);
-      const sent = countItems(selected[key]);
-      if (wanted === sent) return rowPrice(row, tool, selected, discounted);
-      if (wanted <= sent && (!best || wanted > best.wanted)) best = { wanted, index };
-    }
-  }
-  if (best) return rowPrice(rows[best.index], tool, selected, discounted);
+  const row = billedRow(rows, selected);
+  if (row) return rowPrice(row, tool, selected, discounted);
   return { kind: "unknown" };
 }
 function priceModelRun(tool, params, files = {}) {
   const values = runValues(tool, params);
   for (const [id, paths] of Object.entries(files)) {
-    const urls = params[id] === void 0 ? [] : Array.isArray(params[id]) ? params[id] : [params[id]];
-    values[id] = [...urls, ...paths];
+    values[id] = [...filesIn(params[id]), ...paths];
   }
   return priceStep(tool, values);
 }

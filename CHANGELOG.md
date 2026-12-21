@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2 (2026-12-21)
+
+- **Estimates by file count.** For a model priced by how many files a run gets, the estimate now uses the price Wiro AI bills. With two or more images, `qwen/qwen-image-2-1` was estimated at its price without an image: $0.03 instead of $0.05 at the default size, and $0.04 instead of $0.13 at another aspect ratio. So `max-cost` could let a run above your limit start.
+- Several file URLs in one text, separated by commas, count as several files in the estimate, and blank entries in a list don't count.
+
 ## 1.1.1 (2026-11-28)
 
 - The price estimate reads Wiro's renamed price methods (`per-run`, `per-output-file`, `per-input-character` and the rest), so the estimate before a run and the `max-cost` check work with the current catalog. A row with a method Wiro does not bill by has no price before the run, so `max-cost` does not start it.
