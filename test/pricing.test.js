@@ -109,6 +109,37 @@ describe('priceStep', () => {
     assert.equal(priceModelRun(perSecond, {}).kind, 'per-unit');
   });
 
+  it('adds what each input image costs to every output file', () => {
+    const image = (price, extra) =>
+      tool([{ inputs: {}, price, priceMethod: 'per-output-file', priceInput: 0.01 }], extra);
+    const sixteen = Array.from({ length: 16 }, (_, index) => `${index}.png`);
+    for (const [price, params, cost] of [
+      [0.006, { samples: '1' }, 0.006],
+      [0.006, { inputImage: ['a.png'], samples: '1' }, 0.016],
+      [0.006, { inputImage: ['a.png', 'b.png'], samples: 3 }, 0.078],
+      [0.025, { inputImage: ['a.png'], inputImageMask: ['m.png'], inputImageMarkup: ['k.png'], samples: '2' }, 0.07],
+      [
+        0.025,
+        { inputImage: ['a.png'], inputImageUrl: 'https://x.test/1.png,https://x.test/2.png', samples: '1' },
+        0.055,
+      ],
+      [0.025, { inputImage: ['', ' ', 'a.png'], samples: '1' }, 0.035],
+      [0.025, { inputImage: 'https://x.test/1.png', samples: '2' }, 0.07],
+      [0.025, { inputImage: ['a.png', 'a.png'], samples: '1' }, 0.045],
+      [0.05, { inputImage: ['a.png'], n: '4' }, 0.24],
+      [0.211, { inputImage: sixteen, samples: '10' }, 3.71],
+      [0.006, { inputImage: '["https://x.test/1.png", "https://x.test/2.png"]' }, 0.026],
+      [0.006, { inputImage: 'boat, final.png' }, 0.016],
+    ]) {
+      assert.equal(priceModelRun(image(price), params).value, cost, JSON.stringify(params));
+    }
+    const files = { inputImage: ['a.png', 'boat, final.png'], inputImageMask: ['m.png'] };
+    assert.equal(priceModelRun(image(0.006), { samples: 3 }, files).value, 0.078, 'files that are not uploaded yet');
+    assert.equal(priceModelRun(image(0.006, { discount: '25' }), { samples: 3 }, files).value, 0.0585, 'the discount');
+    const plain = tool([{ inputs: {}, price: 0.03, priceMethod: 'per-output-file' }]);
+    assert.equal(priceModelRun(plain, { inputImage: ['a.png', 'b.png'], samples: '2' }).value, 0.06, 'no such price');
+  });
+
   it('prices input audio and video per second, each input at most maxSeconds', () => {
     const vsr = tool([
       { inputs: { resolution: '720p' }, price: 0.015, priceMethod: 'per-input-video-second', maxSeconds: 60 },

@@ -22,6 +22,9 @@ const BILLED_METHODS = new Set([
 
 const FILE_TYPES = new Set(['fileinput', 'multifileinput', 'multifileinputdrop', 'combinefileinput']);
 
+// The fields that hold a run's input images. A mask or a markup shows where to edit one, so it is not counted.
+const IMAGE_FIELDS = ['inputImage', 'inputImageUrl', 'inputImageMultiple', 'inputImageUrlMultiple'];
+
 /** Rough token sizes for llm mode estimates. */
 export const TOKENS_PER_IMAGE = 1_600;
 export const TOKENS_PER_PDF_PAGE = 1_600;
@@ -128,6 +131,30 @@ function filesIn(value) {
 }
 
 /**
+ * The input images in a field, as Wiro AI bills them: each entry of a list is one, whatever its
+ * name. A text outside a list is one too, unless it is the JSON of a list, or http(s) addresses
+ * with commas. Blank ones don't count.
+ * @param {unknown} value
+ * @param {boolean} [listed] whether the value is an entry of a list
+ * @returns {number}
+ */
+function countImages(value, listed = false) {
+  if (Array.isArray(value)) return value.reduce((count, entry) => count + countImages(entry, true), 0);
+  if (typeof value !== 'string') return value ? 1 : 0;
+  const text = value.trim();
+  if (!text || listed) return text ? 1 : 0;
+  if (text.startsWith('[')) {
+    try {
+      return countImages(JSON.parse(text));
+    } catch {
+      // Not JSON: one file.
+    }
+  }
+  const parts = text.split(',').filter((part) => part.trim());
+  return parts.every((part) => /^\s*https?:\/\//i.test(part)) ? parts.length : 1;
+}
+
+/**
  * @param {unknown} expected a price row value
  * @param {unknown} actual the run's value
  */
@@ -164,9 +191,11 @@ function rowPrice(row, tool, selected, discounted) {
     case 'per-output-megapixel':
       return priced(price);
     case 'per-output-file': {
-      // Charged per output file: `samples` sets how many a run makes.
-      const outputs = Math.max(1, Math.floor(toNumber(selected.samples)) || 1);
-      return priced(price * outputs);
+      // Charged per output file: `samples`, else `n`, sets how many a run makes. Each input image
+      // adds `priceInput` to every one of them.
+      const count = [selected.samples, selected.n].map(toNumber).find((number) => number > 0) ?? 1;
+      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countImages(selected[id]), 0);
+      return priced((price + images * toNumber(row.priceInput)) * Math.max(1, Math.floor(count)));
     }
     case 'per-input-character': {
       const prompt = selected.prompt;

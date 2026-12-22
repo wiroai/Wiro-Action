@@ -29614,7 +29614,7 @@ function create(patterns, options) {
 }
 
 // src/version.js
-var VERSION = "1.1.2";
+var VERSION = "1.1.3";
 var USER_AGENT = `wiro-action/${VERSION} (+https://github.com/wiroai/Wiro-Action)`;
 
 // src/files.js
@@ -29957,6 +29957,7 @@ var BILLED_METHODS = /* @__PURE__ */ new Set([
   "per-output-video-second"
 ]);
 var FILE_TYPES = /* @__PURE__ */ new Set(["fileinput", "multifileinput", "multifileinputdrop", "combinefileinput"]);
+var IMAGE_FIELDS = ["inputImage", "inputImageUrl", "inputImageMultiple", "inputImageUrlMultiple"];
 var TOKENS_PER_IMAGE = 1600;
 var TOKENS_PER_PDF_PAGE = 1600;
 var CHARS_PER_TOKEN = 3;
@@ -30008,6 +30009,20 @@ function filesIn(value) {
   if (typeof value === "string") files = value.split(/(?<!;base64),/);
   return files.filter((file) => typeof file === "string" ? file.trim() : file);
 }
+function countImages(value, listed = false) {
+  if (Array.isArray(value)) return value.reduce((count, entry) => count + countImages(entry, true), 0);
+  if (typeof value !== "string") return value ? 1 : 0;
+  const text = value.trim();
+  if (!text || listed) return text ? 1 : 0;
+  if (text.startsWith("[")) {
+    try {
+      return countImages(JSON.parse(text));
+    } catch {
+    }
+  }
+  const parts = text.split(",").filter((part) => part.trim());
+  return parts.every((part) => /^\s*https?:\/\//i.test(part)) ? parts.length : 1;
+}
 function sameValue(expected, actual) {
   if (actual === void 0 || actual === null || actual === "") return false;
   if (String(expected) === String(actual)) return true;
@@ -30031,8 +30046,9 @@ function rowPrice(row, tool, selected, discounted) {
     case "per-output-megapixel":
       return priced(price);
     case "per-output-file": {
-      const outputs = Math.max(1, Math.floor(toNumber(selected.samples)) || 1);
-      return priced(price * outputs);
+      const count = [selected.samples, selected.n].map(toNumber).find((number) => number > 0) ?? 1;
+      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countImages(selected[id]), 0);
+      return priced((price + images * toNumber(row.priceInput)) * Math.max(1, Math.floor(count)));
     }
     case "per-input-character": {
       const prompt = selected.prompt;
