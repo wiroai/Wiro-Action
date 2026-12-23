@@ -16,6 +16,7 @@ import {
   startValues,
   stepsToRun,
   submitWorkflowRun,
+  workflowCost,
   workflowResults,
 } from '../src/workflow.js';
 import { captureLog } from './helpers.js';
@@ -94,6 +95,19 @@ describe('estimateWorkflowCost', () => {
       estimate.parts.map((part) => [part.label, part.price.kind, part.llm]),
       [['node-llm (mock/llm)', 'metered', true]],
     );
+  });
+
+  it('counts the size of a local image a step takes from a Start input', async () => {
+    const edit = (inputImage) => ({ id: 'node-edit', tool: 'mock/edit', depends: ['input'], input: { inputImage } });
+    const estimate = (inputImage, sizes) => {
+      const nodes = { 'node-edit': edit(inputImage), output: { id: 'output', depends: ['node-edit'], input: {} } };
+      const workflow = { contents: { version: '1', nodes, output: { image: '$node-edit.outputs' } } };
+      return estimateWorkflowCost(api, workflow, { photo: '/work/photo.jpg' }, captureLog(), sizes);
+    };
+    const sizes = { '/work/photo.jpg': { width: 1920, height: 1080 } };
+    assert.deepEqual(await estimate(['$input.photo'], sizes), { value: 0.075, parts: [] });
+    const unknown = await estimate(['$input.photo', '$node-draw.outputs'], sizes);
+    assert.deepEqual([unknown.value, unknown.most], [0.09, 0.135], 'the picture of an earlier step has no size yet');
   });
 
   it("uses Wiro AI's estimate when the steps are hidden", async () => {
@@ -288,6 +302,38 @@ describe('runWorkflow', () => {
       /Unknown input field\(s\): colour/,
     );
     await assert.rejects(run('nope-nope-AAAAA'), /Workflow not found/);
+  });
+});
+
+describe('workflowCost', () => {
+  const ended = { totalcost: '0.15', chargedcost: null };
+  /** Answers Workflow/RunDetail with these charges in turn. */
+  const answering = (...charges) => {
+    const api = {
+      reads: 0,
+      workflowRunDetail: async (token, timeoutMs) => {
+        assert.deepEqual([token, timeoutMs], ['token', 3_000], 'a read that hangs must not hold the result');
+        const chargedcost = charges[api.reads++] ?? null;
+        if (chargedcost === 'down') throw new Error('HTTP 502');
+        return { workflowrun: { ...ended, chargedcost } };
+      },
+    };
+    return api;
+  };
+
+  it('waits for the charge, and gives the list price when it does not come in time', async () => {
+    const log = captureLog();
+    const cost = (api, run = ended) => workflowCost(api, { token: 'token' }, run, { waitMs: 0, log });
+    assert.equal(await cost(answering(null, 'down', '0.06')), '0.06');
+    assert.equal(await cost(answering('0')), '0', 'a free run');
+    const there = answering();
+    assert.equal(await cost(there, { ...ended, chargedcost: '0.06' }), '0.06');
+    assert.equal(there.reads, 0);
+    assert.deepEqual(log.lines.warning, []);
+    const never = answering();
+    assert.equal(await cost(never), '0.15');
+    assert.equal(never.reads, 5);
+    assert.match(log.lines.warning[0], /The cost shown is the list price/);
   });
 });
 

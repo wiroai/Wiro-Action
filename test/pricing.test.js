@@ -226,8 +226,96 @@ describe('priceStep', () => {
     ]) {
       assert.equal(priceStep(tool([{ inputs: {}, price: 0.5, priceMethod: old }]), {}).kind, 'unknown', old);
     }
-    assert.equal(priceStep(tool([{ inputs: {}, price: 0.5, priceMethod: 'per-output-megapixel' }]), {}).value, 0.5);
     assert.equal(priceStep(tool([{ inputs: {}, price: 0, priceMethod: 'per-realtime-turn' }]), {}).kind, 'metered');
+  });
+
+  it('counts the megapixels of the output and of each input image', () => {
+    // black-forest-labs/flux-2-flex: $0.06 for each started block of 1024 x 1024 pixels.
+    const row = { price: 0.06, priceExtra: 0.06, priceMethod: 'per-output-megapixel' };
+    const flex = tool(
+      [
+        { ...row, inputs: { inputImage: 'QUANTITY:0' }, priceInput: 0 },
+        { ...row, inputs: { inputImage: 'QUANTITY:1' }, priceInput: 0.06 },
+      ],
+      {
+        parameters: [
+          {
+            items: [
+              { id: 'inputImage', type: 'combinefileinput' },
+              { id: 'width', type: 'number', defaultvalue: '1024' },
+              { id: 'height', type: 'number', defaultvalue: '1024' },
+            ],
+          },
+        ],
+      },
+    );
+    const sizes = {
+      'icon.png': { width: 64, height: 64 },
+      'photo.jpg': { width: 1920, height: 1080 },
+      'scan.png': { width: 6000, height: 4000 },
+    };
+    for (const [params, images, value, most] of [
+      [{}, [], 0.06],
+      [{ width: 1025 }, [], 0.12],
+      [{ width: 2048, height: '2048' }, [], 0.24],
+      [{}, ['icon.png'], 0.12],
+      [{}, ['photo.jpg'], 0.18],
+      [{}, ['scan.png'], 0.3, undefined, 'an input image counts at most four blocks'],
+      [{ width: 2048 }, ['icon.png', 'photo.jpg'], 0.3],
+      // Without its size, an image is estimated at one block and can be four.
+      [{}, ['old.tiff'], 0.12, 0.3],
+      [{ inputImage: 'https://example.com/a.jpg' }, ['photo.jpg'], 0.24, 0.42],
+      [{ width: 'auto' }, [], 0.06, 0.24],
+      // An image at an http address is always one block.
+      [{ inputImage: 'http://example.com/a.jpg' }, ['photo.jpg'], 0.24],
+      // At width 0 and height 0 the output has the size of the input image.
+      [{ width: 0, height: '0' }, ['icon.png'], 0.12],
+      [{ width: 0, height: 0 }, ['icon.png', 'photo.jpg'], 0.3],
+      [{ width: 0, height: 0 }, [], 0.06, 0.24],
+    ]) {
+      const price = { kind: 'priced', value, method: 'per-output-megapixel', ...(most ? { most } : {}) };
+      const files = images.length ? { inputImage: images } : {};
+      assert.deepEqual(priceModelRun(flex, params, files, sizes), price, JSON.stringify({ params, images }));
+    }
+    const files = { inputImage: ['photo.jpg', 'old.tiff'] };
+    assert.deepEqual(
+      priceModelRun(flex, { width: 0, height: 0 }, files, sizes),
+      { kind: 'priced', value: 0.24, method: 'per-output-megapixel', basis: 'image' },
+      'the output can be over four blocks, so there is no most it can cost',
+    );
+    const half = priceModelRun({ ...flex, discount: 50 }, {}, { inputImage: ['old.tiff'] });
+    assert.deepEqual([half.value, half.most], [0.06, 0.15]);
+  });
+
+  it('gives the output the size of the input image on a model without a width and a height', () => {
+    // wiro/img-to-img-flux
+    const flux = tool([{ inputs: {}, price: 0.02, priceExtra: 0.02, priceMethod: 'per-output-megapixel' }], {
+      parameters: [{ items: [{ id: 'inputImage', type: 'combinefileinput' }] }],
+    });
+    const sizes = { 'photo.jpg': { width: 800, height: 600 }, 'scan.png': { width: 4000, height: 3000 } };
+    const price = (images) => {
+      const { value, most } = priceModelRun(flux, {}, { inputImage: images }, sizes);
+      return [value, most];
+    };
+    assert.deepEqual(price(['photo.jpg']), [0.02, undefined]);
+    assert.deepEqual(price(['photo.jpg', 'scan.png']), [0.24, undefined], 'the output can be over four blocks');
+    // While the size of one image is not known, the output can be any size: max-cost does not start the run.
+    for (const inputImage of [
+      'https://example.com/a.jpg',
+      'http://example.com/a.jpg',
+      'old.tiff',
+      ['scan.png', 'old.tiff'],
+    ]) {
+      const estimate = sumEstimate([
+        { label: 'flux', tool: flux, price: priceModelRun(flux, { inputImage }, {}, sizes) },
+      ]);
+      assert.deepEqual([estimate.value, estimate.most], [0.02, undefined]);
+      assert.throws(
+        () => enforceMaxCost(estimate, 1, 'The run'),
+        /under max-cost \$1 before it runs\. flux: its output takes the size of an input image, which is not known before the run\. Remove/,
+      );
+      assert.doesNotThrow(() => enforceMaxCost(estimate, undefined, 'The run'));
+    }
   });
 
   it('knows prices that are set when the run ends', () => {
@@ -364,6 +452,25 @@ describe('estimates and max-cost', () => {
     const onlyLlm = sumEstimate([{ label: 'chat', tool: llm, price: { kind: 'metered' } }]);
     assert.equal(onlyLlm.value, null);
     assert.doesNotThrow(() => enforceMaxCost(onlyLlm, 0.01, 'The run'));
+  });
+
+  it('holds a run whose image sizes are not known to the most it can cost', () => {
+    const edit = priced(0.12, { most: 0.3 });
+    const estimate = sumEstimate([
+      { label: 'node-edit (mock/edit)', tool: {}, price: edit },
+      { label: 'node-logo (mock/logo)', tool: {}, price: priced(0.05) },
+    ]);
+    assert.deepEqual([estimate.value, estimate.most], [0.17, 0.35]);
+    assert.deepEqual(estimate.parts.map(describePart), [
+      'node-edit (mock/edit): up to $0.3, by the size of its images',
+    ]);
+    assert.doesNotThrow(() => enforceMaxCost(estimate, 0.35, 'The workflow run'));
+    assert.throws(() => enforceMaxCost(estimate, 0.2, 'The workflow run'), {
+      name: 'CostError',
+      message:
+        'The workflow run was not started: by the size of its images it can cost up to $0.35, above max-cost $0.2.',
+    });
+    assert.throws(() => enforceMaxCost(estimate, 0.1, 'The workflow run'), /the estimated cost is \$0\.17, above/);
   });
 
   it('formats amounts for messages', () => {

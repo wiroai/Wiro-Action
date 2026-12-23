@@ -95,7 +95,7 @@ outputs:
   text:
     description: 'The text answer: the reply in llm mode. In model mode, the answer of an LLM, or the text file a model returns, such as a transcript. In workflow mode, the text results.'
   cost:
-    description: The amount billed for the run, in USD.
+    description: 'The amount billed for the run, in USD. If the charge is not known a few seconds after the run ends, the list price, with a warning in the log.'
   estimated-cost:
     description: 'The price estimated before the run, in USD. Empty when it is not known before the run. In llm mode it is an upper estimate.'
   response:

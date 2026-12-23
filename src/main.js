@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import * as core from '@actions/core';
 import { InputError } from './errors.js';
-import { displayPath, downloadOutputs, resolveFiles } from './files.js';
+import { displayPath, downloadOutputs, imageSizes, resolveFiles } from './files.js';
 import {
   DEFAULTS,
   parseBaseUrl,
@@ -203,7 +203,7 @@ async function modelMode({ apiKey, apiSecret, workspace }) {
       core.info(`Required parameters you left out get their defaults: ${list.join(', ')}.`);
     }
   }
-  const price = tool ? priceModelRun(tool, params, files) : { kind: 'unknown' };
+  const price = tool ? priceModelRun(tool, params, files, await imageSizes(files)) : { kind: 'unknown' };
   reportEstimate(sumEstimate([{ label: model.id, tool, price }]), options.maxCost, 'The run');
 
   /** @type {import('./model.js').TaskHandle | undefined} */
@@ -288,15 +288,13 @@ async function workflowMode({ apiKey, apiSecret, workspace }) {
   checkWorkflowInputs(workflow, slug, params, Object.keys(files));
   core.info(`Workflow: ${workflow.title ? `${oneLine(workflow.title)} (${slug})` : slug}`);
 
-  // Files are uploaded after the price check, so a refused run uploads nothing.
-  /** @type {Record<string, unknown>} */
-  const fileStandIns = {};
-  for (const [field, paths] of Object.entries(files)) fileStandIns[field] = paths.length === 1 ? paths[0] : paths;
+  // Files are uploaded after the price check, so a refused run uploads nothing. Their paths stand in for them.
   const estimate = await estimateWorkflowCost(
     api,
     workflow,
-    startValues(workflow.contents, { ...params, ...fileStandIns }),
+    startValues(workflow.contents, { ...params, ...files }),
     log,
+    await imageSizes(files),
   );
   reportEstimate(estimate, options.maxCost, 'The workflow run');
 

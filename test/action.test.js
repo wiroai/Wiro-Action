@@ -41,6 +41,7 @@ async function runAction(inputs, { onStdout, killAfterMs } = {}) {
   const workspace = await mkdtemp(path.join(tmpdir(), 'wiro-action-'));
   await writeFile(path.join(workspace, 'notes.md'), 'Release notes: faster uploads.');
   await writeFile(path.join(workspace, 'logo.png'), PNG);
+  await writeFile(path.join(workspace, 'boat, final.png'), PNG);
   const outputFile = path.join(workspace, '.output');
   const summaryFile = path.join(workspace, '.summary');
   await writeFile(outputFile, '');
@@ -212,6 +213,27 @@ describe('dist/index.js', () => {
     assert.match(summary, /\| node-video \| mock\/video \| completed \| 2 s \|/);
   });
 
+  it('counts a file with a comma in its name once in the estimate of a workflow', async () => {
+    const { stdout, outputs } = await runAction({
+      workflow: 'photo-edit-PhOt1',
+      files: 'photo: "boat, final.png"',
+      'max-cost': '0.05',
+    });
+    assert.equal(outputs['estimated-cost'], '0.06');
+    assert.match(stdout, /the estimated cost is \$0\.06, above max-cost \$0\.05\./);
+  });
+
+  it('gives what a workflow run was charged, also when the charge comes after its end', async () => {
+    const { code, stdout, outputs, summary } = await runAction({
+      workflow: 'photo-edit-PhOt1',
+      files: 'photo: logo.png',
+    });
+    assert.equal(code, 0, stdout);
+    assert.equal(outputs.cost, '0.06');
+    assert.match(stdout, /The run of photo-edit-PhOt1 completed\. Cost: \$0\.06\./);
+    assert.match(summary, /\| photo-edit-PhOt1 \| 0\.06 \|/);
+  });
+
   it('does not start a run above max-cost', async () => {
     const runs = mock.state.runs.length;
     const { code, stdout, outputs } = await runAction({
@@ -223,6 +245,34 @@ describe('dist/index.js', () => {
     assert.equal(code, 1);
     assert.match(stdout, /::error::The run was not started: the estimated cost is \$0\.25, above max-cost \$0\.2\./);
     assert.equal(outputs['estimated-cost'], '0.25');
+    assert.equal(mock.state.runs.length, runs);
+  });
+
+  it('measures the images it uploads, and holds one it cannot measure to the most it can cost', async () => {
+    const runs = mock.state.runs.length;
+    const edit = { model: 'mock/edit', prompt: 'Add a sail' };
+    const file = await runAction({ ...edit, files: 'inputImage: logo.png', 'max-cost': '0.05' });
+    assert.equal(file.outputs['estimated-cost'], '0.06');
+    assert.match(file.stdout, /the estimated cost is \$0\.06, above max-cost \$0\.05\./);
+    const link = await runAction({
+      ...edit,
+      params: 'inputImage: https://example.com/logo.png',
+      'max-cost': '0.10',
+    });
+    assert.equal(link.outputs['estimated-cost'], '0.06');
+    assert.match(link.stdout, /mock\/edit: up to \$0\.105, by the size of its images/);
+    assert.match(link.stdout, /by the size of its images it can cost up to \$0\.105, above max-cost \$0\.1\./);
+    // At width 0 and height 0 the output is as large as that image, so nothing limits its price.
+    const sized = await runAction({
+      ...edit,
+      params: 'inputImage: https://example.com/logo.png\nwidth: 0\nheight: 0',
+      'max-cost': '1',
+    });
+    assert.equal(sized.outputs['estimated-cost'], '0.045');
+    assert.match(
+      sized.stdout,
+      /can't be confirmed under max-cost \$1 before it runs\. mock\/edit: its output takes the size of an input image/,
+    );
     assert.equal(mock.state.runs.length, runs);
   });
 

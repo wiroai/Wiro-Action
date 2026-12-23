@@ -233,6 +233,24 @@ const TOOLS = {
     ],
     dynamicprice: [{ inputs: {}, price: 0.005, priceMethod: 'per-run' }],
   },
+  'mock/edit': {
+    categories: ['image-to-image'],
+    parameters: [
+      { id: 'inputImage', type: 'combinefileinput' },
+      { id: 'prompt', type: 'textarea', required: true },
+      { id: 'width', type: 'number', defaultvalue: '2048' },
+      { id: 'height', type: 'number', defaultvalue: '1024' },
+    ],
+    dynamicprice: [
+      {
+        inputs: { inputImage: 'QUANTITY:1' },
+        price: 0.03,
+        priceExtra: 0.015,
+        priceInput: 0.015,
+        priceMethod: 'per-output-megapixel',
+      },
+    ],
+  },
   'mock/video': {
     categories: ['text-to-video', 'image-to-video'],
     parameters: [
@@ -325,6 +343,8 @@ const WORKFLOWS = {
   'busy-run-BuSy1': { title: 'Busy', requiredinputs: ['brief'], contents: promoGraph(), run: 'complete', busy: 1 },
   'broken-run-XyZ98': { title: 'Broken', requiredinputs: ['brief'], contents: promoGraph(), run: 'fail' },
   'slow-run-SlOw1': { title: 'Slow', requiredinputs: ['brief'], contents: promoGraph(), run: 'slow' },
+  // Its step has a discount, and its charge comes a moment after it ends.
+  'photo-edit-PhOt1': { title: 'Photo edit', requiredinputs: ['photo'], contents: photoGraph(), run: 'late' },
   // Read from another workspace: the steps are left out and only the End node keeps the
   // result fields, as Wiro AI sends a protected workflow.
   'hidden-steps-HiDe1': {
@@ -357,6 +377,21 @@ const WORKFLOWS = {
   },
 };
 
+/** One step that edits the photo of a Start field. */
+function photoGraph() {
+  const result = { photo: '$node-edit.outputs' };
+  return {
+    version: '1',
+    nodes: {
+      'node-edit': { id: 'node-edit', tool: 'mock/edit', depends: ['input'], input: { inputImage: '$input.photo' } },
+      output: { id: 'output', type: 'display', depends: ['node-edit'], input: {}, fields: result },
+    },
+    output: result,
+    schema: { input: { photo: { type: 'string', defaultValue: '', ui: { field: 'image' } } }, output: {} },
+    metadata: { input: { position: { x: 0, y: 0 } } },
+  };
+}
+
 /** @returns {any} */
 function hiddenGraph() {
   return {
@@ -380,6 +415,7 @@ const stepOutputs = (base) => ({
   ],
   'node-image': [{ name: 'still.png', contenttype: 'image/png', size: '68', url: `${base}/files/still.png` }],
   'node-video': [{ name: 'promo.mp4', contenttype: 'video/mp4', size: '68', url: `${base}/files/promo.mp4` }],
+  'node-edit': [{ name: 'edit.png', contenttype: 'image/png', size: '68', url: `${base}/files/edit.png` }],
   'node-x': [{ name: 'cat.png', contenttype: 'image/png', size: '68', url: `${base}/files/cat.png` }],
 });
 
@@ -412,6 +448,9 @@ function workflowRunDetail(run, base) {
   if (run.workflow.run === 'hidden') {
     status = 'completed';
     nodes = [step('node-x', null, 'completed')];
+  } else if (run.workflow.run === 'late') {
+    status = 'completed';
+    nodes = [step('node-edit', 'mock/edit', 'completed')];
   } else if (run.workflow.run === 'slow') {
     status = run.stopped ? 'cancelled' : 'running';
     nodes = [
@@ -441,6 +480,7 @@ function workflowRunDetail(run, base) {
     ];
   }
   const ended = status !== 'running';
+  const late = run.workflow.run === 'late';
   return {
     result: true,
     errors: [],
@@ -452,6 +492,7 @@ function workflowRunDetail(run, base) {
       contents,
       totalcost: ended ? '0.13' : '0.005',
       chargedcost: ended ? '0.13' : null,
+      ...(late ? { totalcost: '0.15', chargedcost: run.polls > 1 ? '0.06' : null } : {}),
       elapsedseconds: 6,
       ...(run.workflow.run === 'hidden' ? { graphmasked: true } : {}),
     },
@@ -633,6 +674,7 @@ export async function startMockServer({ port = 0, host = '127.0.0.1' } = {}) {
                 totalcost: '0',
                 modelslugowner: task.model.split('/')[0],
                 modelslugproject: task.model.split('/')[1],
+                ...(step.status === DONE ? { chargedcost: step.totalcost } : {}),
                 ...step,
               },
             ],

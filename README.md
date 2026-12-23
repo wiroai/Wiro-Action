@@ -125,6 +125,10 @@ Before it starts, the action estimates the price, logs it and sets the `estimate
 
 Set `max-cost` to the most a run may cost, in USD. A run whose estimate is higher does not start. Neither does a run whose price is only known after it ends, such as a model billed by run time, because the action can't confirm it stays under the limit. LLM token use inside a model or workflow run is billed when the run ends: the action leaves it out of the estimate and says so in the log.
 
+Some models are priced by the megapixels of the output and of each input image. The action reads the size of the images in `files`. An image given as an `https` URL is estimated at one megapixel, the log says how much the run can cost at most, and `max-cost` is checked against that amount.
+
+When a run of such a model has no width and height, the output counts at the size of its largest input image. If one of its images is given as a URL, or made by an earlier step of a workflow, the size of the output is not known before the run. The log says so, the estimate counts it as one megapixel, and a run with `max-cost` does not start. Put the image in `files`, or set a width and a height on a model that has them.
+
 ```yaml
 - uses: wiroai/Wiro-Action@v1
   with:
@@ -545,7 +549,7 @@ Paths in `files` and `download-dir` are relative to the workspace. Patterns that
 | `files`          | model, workflow | A JSON array with the downloaded file paths, relative to the workspace.                                                                                                                                                    |
 | `outputs`        | model, workflow | model mode: the task's outputs as a JSON array of objects with `name`, `contenttype`, `size`, `url` and, for LLMs, `content`. workflow mode: a JSON object with each result of the End node, as a list of files and texts. |
 | `text`           | all             | The text answer: the reply in llm mode. In model mode, the answer of an LLM, or the text file a model returns, such as a transcript. In workflow mode, the text results.                                                   |
-| `cost`           | all             | The amount billed for the run, in USD.                                                                                                                                                                                     |
+| `cost`           | all             | The amount billed for the run, in USD. If the charge is not known a few seconds after the run ends, the list price, with a warning in the log.                                                                             |
 | `estimated-cost` | all             | The price estimated before the run, in USD; empty when it is not known before the run. In llm mode it is an upper estimate.                                                                                                |
 | `response`       | llm             | The full Chat Completions response as JSON, for tool calls and other details.                                                                                                                                              |
 
