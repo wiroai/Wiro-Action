@@ -24842,7 +24842,7 @@ var require_lexer = __commonJS({
   "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
-    function isEmpty(ch) {
+    function isEmpty2(ch) {
       switch (ch) {
         case void 0:
         case " ":
@@ -24920,7 +24920,7 @@ var require_lexer = __commonJS({
         }
         if (ch === "-" || ch === ".") {
           const dt = this.buffer.substr(offset, 3);
-          if ((dt === "---" || dt === "...") && isEmpty(this.buffer[offset + 3]))
+          if ((dt === "---" || dt === "...") && isEmpty2(this.buffer[offset + 3]))
             return -1;
         }
         return offset;
@@ -25019,7 +25019,7 @@ var require_lexer = __commonJS({
           if (!this.atEnd && !this.hasChars(4))
             return this.setNext("line-start");
           const s = this.peek(3);
-          if ((s === "---" || s === "...") && isEmpty(this.charAt(3))) {
+          if ((s === "---" || s === "...") && isEmpty2(this.charAt(3))) {
             yield* this.pushCount(3);
             this.indentValue = 0;
             this.indentNext = 0;
@@ -25027,7 +25027,7 @@ var require_lexer = __commonJS({
           }
         }
         this.indentValue = yield* this.pushSpaces(false);
-        if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
+        if (this.indentNext > this.indentValue && !isEmpty2(this.charAt(1)))
           this.indentNext = this.indentValue;
         return yield* this.parseBlockStart();
       }
@@ -25035,7 +25035,7 @@ var require_lexer = __commonJS({
         const [ch0, ch1] = this.peek(2);
         if (!ch1 && !this.atEnd)
           return this.setNext("block-start");
-        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty(ch1)) {
+        if ((ch0 === "-" || ch0 === "?" || ch0 === ":") && isEmpty2(ch1)) {
           const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
           this.indentNext = this.indentValue + 1;
           this.indentValue += n;
@@ -25099,7 +25099,7 @@ var require_lexer = __commonJS({
         const line = this.getLine();
         if (line === null)
           return this.setNext("flow");
-        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty(line[3])) {
+        if (indent !== -1 && indent < this.indentNext && line[0] !== "#" || indent === 0 && (line.startsWith("---") || line.startsWith("...")) && isEmpty2(line[3])) {
           const atFlowEndMarker = indent === this.indentNext - 1 && this.flowLevel === 1 && (line[0] === "]" || line[0] === "}");
           if (!atFlowEndMarker) {
             this.flowLevel = 0;
@@ -25141,7 +25141,7 @@ var require_lexer = __commonJS({
             return yield* this.parseQuotedScalar();
           case ":": {
             const next = this.charAt(1);
-            if (this.flowKey || isEmpty(next) || next === ",") {
+            if (this.flowKey || isEmpty2(next) || next === ",") {
               this.flowKey = false;
               yield* this.pushCount(1);
               yield* this.pushSpaces(true);
@@ -25204,7 +25204,7 @@ var require_lexer = __commonJS({
           else if (ch !== "-")
             break;
         }
-        return yield* this.pushUntil((ch) => isEmpty(ch) || ch === "#");
+        return yield* this.pushUntil((ch) => isEmpty2(ch) || ch === "#");
       }
       *parseBlockScalar() {
         let nl = this.pos - 1;
@@ -25286,10 +25286,10 @@ var require_lexer = __commonJS({
         while (ch = this.buffer[++i]) {
           if (ch === ":") {
             const next = this.buffer[i + 1];
-            if (isEmpty(next) || inFlow && flowIndicatorChars.has(next))
+            if (isEmpty2(next) || inFlow && flowIndicatorChars.has(next))
               break;
             end = i;
-          } else if (isEmpty(ch)) {
+          } else if (isEmpty2(ch)) {
             let next = this.buffer[i + 1];
             if (ch === "\r") {
               if (next === "\n") {
@@ -25356,7 +25356,7 @@ var require_lexer = __commonJS({
             case ":": {
               const inFlow = this.flowLevel > 0;
               const ch1 = this.charAt(1);
-              if (isEmpty(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
+              if (isEmpty2(ch1) || inFlow && flowIndicatorChars.has(ch1)) {
                 if (!inFlow)
                   this.indentNext = this.indentValue + 1;
                 else if (this.flowKey)
@@ -25375,7 +25375,7 @@ var require_lexer = __commonJS({
         if (this.charAt(1) === "<") {
           let i = this.pos + 2;
           let ch = this.buffer[i];
-          while (!isEmpty(ch) && ch !== ">")
+          while (!isEmpty2(ch) && ch !== ">")
             ch = this.buffer[++i];
           return yield* this.pushToIndex(ch === ">" ? i + 1 : i, false);
         } else {
@@ -29614,7 +29614,7 @@ function create(patterns, options) {
 }
 
 // src/version.js
-var VERSION = "1.1.3";
+var VERSION = "1.1.4";
 var USER_AGENT = `wiro-action/${VERSION} (+https://github.com/wiroai/Wiro-Action)`;
 
 // src/files.js
@@ -29958,6 +29958,8 @@ var BILLED_METHODS = /* @__PURE__ */ new Set([
 ]);
 var FILE_TYPES = /* @__PURE__ */ new Set(["fileinput", "multifileinput", "multifileinputdrop", "combinefileinput"]);
 var IMAGE_FIELDS = ["inputImage", "inputImageUrl", "inputImageMultiple", "inputImageUrlMultiple"];
+var IMAGES_TAKEN = { "2K": 100, "4K": 40, "8K": 8 };
+var SEPARATE_IMAGES = 4;
 var TOKENS_PER_IMAGE = 1600;
 var TOKENS_PER_PDF_PAGE = 1600;
 var CHARS_PER_TOKEN = 3;
@@ -29987,16 +29989,17 @@ function startingValue(item) {
   }
   return item?.defaultvalue;
 }
+function parameterItems(tool) {
+  const groups = Array.isArray(tool?.parameters) ? tool.parameters : [];
+  return groups.flatMap((group) => Array.isArray(group?.items) ? group.items : []).filter((item) => item?.id);
+}
 function runValues(tool, params) {
   const values = {};
-  for (const group of Array.isArray(tool?.parameters) ? tool.parameters : []) {
-    for (const item of Array.isArray(group?.items) ? group.items : []) {
-      if (!item?.id) continue;
-      const id = String(item.id);
-      if (FILE_TYPES.has(item.type) || id.includes("input") || id === "prompt" && item.required !== true) continue;
-      const fallback = startingValue(item);
-      if (fallback !== void 0 && fallback !== null && fallback !== "") values[id] = fallback;
-    }
+  for (const item of parameterItems(tool)) {
+    const id = String(item.id);
+    if (FILE_TYPES.has(item.type) || id.includes("input") || id === "prompt" && item.required !== true) continue;
+    const fallback = startingValue(item);
+    if (fallback !== void 0 && fallback !== null && fallback !== "") values[id] = fallback;
   }
   return { ...values, ...params };
 }
@@ -30009,19 +30012,35 @@ function filesIn(value) {
   if (typeof value === "string") files = value.split(/(?<!;base64),/);
   return files.filter((file) => typeof file === "string" ? file.trim() : file);
 }
-function countImages(value, listed = false) {
-  if (Array.isArray(value)) return value.reduce((count, entry) => count + countImages(entry, true), 0);
+function countFiles(value, listed = false) {
+  if (Array.isArray(value)) return value.reduce((count, entry) => count + countFiles(entry, true), 0);
   if (typeof value !== "string") return value ? 1 : 0;
   const text = value.trim();
   if (!text || listed) return text ? 1 : 0;
   if (text.startsWith("[")) {
     try {
-      return countImages(JSON.parse(text));
+      return countFiles(JSON.parse(text));
     } catch {
     }
   }
   const parts = text.split(",").filter((part) => part.trim());
   return parts.every((part) => /^\s*https?:\/\//i.test(part)) ? parts.length : 1;
+}
+function outputFiles(tool, selected) {
+  const asked = [selected.samples, selected.n, selected.maxImages].map(toNumber).find((number) => number > 0);
+  if (asked) {
+    const { enableSequential: sequential } = selected;
+    const separate = sequential !== void 0 && String(sequential).toLowerCase() !== "true";
+    return Math.max(1, Math.min(Math.floor(asked), separate ? SEPARATE_IMAGES : asked));
+  }
+  const { targetSizes } = selected;
+  const sizes = Array.isArray(targetSizes) ? targetSizes : String(targetSizes ?? "").split(/[;,]/);
+  const listed = sizes.filter((size) => String(size).trim()).length;
+  if (listed) return listed;
+  const items = parameterItems(tool);
+  if (items.some((item) => item.id === "prompt")) return 1;
+  const files = items.filter((item) => FILE_TYPES.has(item.type)).reduce((count, item) => count + countFiles(selected[item.id]), 0);
+  return Math.max(1, Math.min(files, IMAGES_TAKEN[selected.maxSize] ?? files));
 }
 function sameValue(expected, actual) {
   if (actual === void 0 || actual === null || actual === "") return false;
@@ -30046,9 +30065,8 @@ function rowPrice(row, tool, selected, discounted) {
     case "per-output-megapixel":
       return priced(price);
     case "per-output-file": {
-      const count = [selected.samples, selected.n].map(toNumber).find((number) => number > 0) ?? 1;
-      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countImages(selected[id]), 0);
-      return priced((price + images * toNumber(row.priceInput)) * Math.max(1, Math.floor(count)));
+      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countFiles(selected[id]), 0);
+      return priced((price + images * toNumber(row.priceInput)) * outputFiles(tool, selected));
     }
     case "per-input-character": {
       const prompt = selected.prompt;
@@ -30097,6 +30115,7 @@ function billedRow(rows, selected) {
 function priceStep(tool, values) {
   const discount = toNumber(tool?.discount);
   const discounted = (amount) => roundUsd(discount > 0 ? amount * (1 - discount / 100) : amount);
+  if (discount >= 100) return { kind: "priced", value: 0 };
   const rows = parsePriceRows(tool?.dynamicprice);
   if (!rows.length) {
     const average = toNumber(tool?.approximatelycost);
@@ -30111,8 +30130,10 @@ function priceStep(tool, values) {
     if (value !== void 0 && value !== null && value !== "") selected[key] = value;
   }
   const row = billedRow(rows, selected);
-  if (row) return rowPrice(row, tool, selected, discounted);
-  return { kind: "unknown" };
+  if (!row) return { kind: "unknown" };
+  const price = rowPrice(row, tool, selected, discounted);
+  if (discount > 0 && price.kind === "metered" && price.note) price.note += ` A ${discount}% discount comes off.`;
+  return price;
 }
 function priceModelRun(tool, params, files = {}) {
   const values = runValues(tool, params);
@@ -30482,6 +30503,16 @@ async function waitForTask(api, handle, { deadline, pollMs, timeoutMs, cancelOnT
   }
   throw new TaskError(message);
 }
+async function taskCost(api, handle, task, tool, { reads = 5, waitMs = 1e3 } = {}) {
+  let charged = task.chargedcost;
+  for (let read = 0; read < reads && isEmpty(charged) && Number(tool?.discount) > 0; read += 1) {
+    await sleep2(waitMs);
+    const detail = await api.taskDetail(handle.token, 3e3).catch(() => void 0);
+    charged = detail?.tasklist?.[0]?.chargedcost;
+  }
+  return isEmpty(charged) ? task.totalcost : charged;
+}
+var isEmpty = (value) => value === void 0 || value === null || value === "";
 function normalizeOutputs(task) {
   const list = Array.isArray(task?.outputs) ? task.outputs : [];
   return list.filter((output) => output && typeof output === "object").map((output) => {
@@ -30588,7 +30619,7 @@ async function runModel({
       output.url
     )),
     text: extractText(task, outputs) || await readTextOutputs(outputs, log2),
-    cost: formatCost(task.totalcost),
+    cost: formatCost(await taskCost(api, handle, task, tool)),
     elapsedSeconds: Number(task.elapsedseconds) || void 0
   };
 }

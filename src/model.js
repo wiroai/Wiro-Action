@@ -335,6 +335,28 @@ export async function waitForTask(
 }
 
 /**
+ * What a finished task cost. Wiro AI books the charge (`chargedcost`) a moment after the task ends.
+ * Only a discount on the model makes it differ from the list price (`totalcost`), so this waits
+ * for it only then.
+ * @param {import('./wiro.js').RunApi} api
+ * @param {TaskHandle} handle
+ * @param {any} task the finished task
+ * @param {any} [tool] the model's Tool/Detail entry
+ */
+export async function taskCost(api, handle, task, tool, { reads = 5, waitMs = 1_000 } = {}) {
+  let charged = task.chargedcost;
+  for (let read = 0; read < reads && isEmpty(charged) && Number(tool?.discount) > 0; read += 1) {
+    await sleep(waitMs);
+    const detail = await api.taskDetail(handle.token, 3_000).catch(() => undefined);
+    charged = detail?.tasklist?.[0]?.chargedcost;
+  }
+  return isEmpty(charged) ? task.totalcost : charged;
+}
+
+/** @param {unknown} value */
+const isEmpty = (value) => value === undefined || value === null || value === '';
+
+/**
  * The outputs without internal fields: name, contenttype, size, url, and content for LLM text.
  * @param {any} task
  */
@@ -502,7 +524,7 @@ export async function runModel({
     outputs,
     urls: outputs.filter((output) => output.url).map((output) => /** @type {string} */ (output.url)),
     text: extractText(task, outputs) || (await readTextOutputs(outputs, log)),
-    cost: formatCost(task.totalcost),
+    cost: formatCost(await taskCost(api, handle, task, tool)),
     elapsedSeconds: Number(task.elapsedseconds) || undefined,
   };
 }

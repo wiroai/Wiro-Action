@@ -25,6 +25,11 @@ const FILE_TYPES = new Set(['fileinput', 'multifileinput', 'multifileinputdrop',
 // The fields that hold a run's input images. A mask or a markup shows where to edit one, so it is not counted.
 const IMAGE_FIELDS = ['inputImage', 'inputImageUrl', 'inputImageMultiple', 'inputImageUrlMultiple'];
 
+// What two models leave out of a run. Kandinsky ImageSR 2.0 takes this many images at each maximum size, and
+// Wan 2.7 Image makes at most 4 images while `enableSequential` is off.
+const IMAGES_TAKEN = { '2K': 100, '4K': 40, '8K': 8 };
+const SEPARATE_IMAGES = 4;
+
 /** Rough token sizes for llm mode estimates. */
 export const TOKENS_PER_IMAGE = 1_600;
 export const TOKENS_PER_PDF_PAGE = 1_600;
@@ -87,6 +92,16 @@ export function startingValue(item) {
 }
 
 /**
+ * A model's parameters, out of their groups.
+ * @param {any} tool Tool/Detail `tool[0]`
+ * @returns {any[]}
+ */
+function parameterItems(tool) {
+  const groups = Array.isArray(tool?.parameters) ? tool.parameters : [];
+  return groups.flatMap((group) => (Array.isArray(group?.items) ? group.items : [])).filter((item) => item?.id);
+}
+
+/**
  * The values a run sends: the caller's parameters over the model's defaults. As in the Run
  * API, file parameters, parameters whose id contains `input` and an optional `prompt` get
  * no default.
@@ -96,14 +111,11 @@ export function startingValue(item) {
 export function runValues(tool, params) {
   /** @type {Record<string, unknown>} */
   const values = {};
-  for (const group of Array.isArray(tool?.parameters) ? tool.parameters : []) {
-    for (const item of Array.isArray(group?.items) ? group.items : []) {
-      if (!item?.id) continue;
-      const id = String(item.id);
-      if (FILE_TYPES.has(item.type) || id.includes('input') || (id === 'prompt' && item.required !== true)) continue;
-      const fallback = startingValue(item);
-      if (fallback !== undefined && fallback !== null && fallback !== '') values[id] = fallback;
-    }
+  for (const item of parameterItems(tool)) {
+    const id = String(item.id);
+    if (FILE_TYPES.has(item.type) || id.includes('input') || (id === 'prompt' && item.required !== true)) continue;
+    const fallback = startingValue(item);
+    if (fallback !== undefined && fallback !== null && fallback !== '') values[id] = fallback;
   }
   return { ...values, ...params };
 }
@@ -131,27 +143,53 @@ function filesIn(value) {
 }
 
 /**
- * The input images in a field, as Wiro AI bills them: each entry of a list is one, whatever its
+ * The input files in a field, as Wiro AI bills them: each entry of a list is one, whatever its
  * name. A text outside a list is one too, unless it is the JSON of a list, or http(s) addresses
  * with commas. Blank ones don't count.
  * @param {unknown} value
  * @param {boolean} [listed] whether the value is an entry of a list
  * @returns {number}
  */
-function countImages(value, listed = false) {
-  if (Array.isArray(value)) return value.reduce((count, entry) => count + countImages(entry, true), 0);
+function countFiles(value, listed = false) {
+  if (Array.isArray(value)) return value.reduce((count, entry) => count + countFiles(entry, true), 0);
   if (typeof value !== 'string') return value ? 1 : 0;
   const text = value.trim();
   if (!text || listed) return text ? 1 : 0;
   if (text.startsWith('[')) {
     try {
-      return countImages(JSON.parse(text));
+      return countFiles(JSON.parse(text));
     } catch {
       // Not JSON: one file.
     }
   }
   const parts = text.split(',').filter((part) => part.trim());
   return parts.every((part) => /^\s*https?:\/\//i.test(part)) ? parts.length : 1;
+}
+
+/**
+ * How many output files a run makes, at most: `samples`, else `n`, else `maxImages`; else one for each
+ * size in `targetSizes`; else one for each input file on a model without a prompt, such as a
+ * converter; else one.
+ * @param {any} tool
+ * @param {Record<string, unknown>} selected
+ */
+function outputFiles(tool, selected) {
+  const asked = [selected.samples, selected.n, selected.maxImages].map(toNumber).find((number) => number > 0);
+  if (asked) {
+    const { enableSequential: sequential } = selected;
+    const separate = sequential !== undefined && String(sequential).toLowerCase() !== 'true';
+    return Math.max(1, Math.min(Math.floor(asked), separate ? SEPARATE_IMAGES : asked));
+  }
+  const { targetSizes } = selected;
+  const sizes = Array.isArray(targetSizes) ? targetSizes : String(targetSizes ?? '').split(/[;,]/);
+  const listed = sizes.filter((size) => String(size).trim()).length;
+  if (listed) return listed;
+  const items = parameterItems(tool);
+  if (items.some((item) => item.id === 'prompt')) return 1;
+  const files = items
+    .filter((item) => FILE_TYPES.has(item.type))
+    .reduce((count, item) => count + countFiles(selected[item.id]), 0);
+  return Math.max(1, Math.min(files, IMAGES_TAKEN[selected.maxSize] ?? files));
 }
 
 /**
@@ -191,11 +229,9 @@ function rowPrice(row, tool, selected, discounted) {
     case 'per-output-megapixel':
       return priced(price);
     case 'per-output-file': {
-      // Charged per output file: `samples`, else `n`, sets how many a run makes. Each input image
-      // adds `priceInput` to every one of them.
-      const count = [selected.samples, selected.n].map(toNumber).find((number) => number > 0) ?? 1;
-      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countImages(selected[id]), 0);
-      return priced((price + images * toNumber(row.priceInput)) * Math.max(1, Math.floor(count)));
+      // Each input image adds `priceInput` to every output file.
+      const images = IMAGE_FIELDS.reduce((sum, id) => sum + countFiles(selected[id]), 0);
+      return priced((price + images * toNumber(row.priceInput)) * outputFiles(tool, selected));
     }
     case 'per-input-character': {
       const prompt = selected.prompt;
@@ -263,6 +299,8 @@ export function priceStep(tool, values) {
   const discount = toNumber(tool?.discount);
   // Rounded to drop floating point noise such as 0.15000000000000002.
   const discounted = (amount) => roundUsd(discount > 0 ? amount * (1 - discount / 100) : amount);
+  // Nothing is charged after a 100% discount, however the model is priced.
+  if (discount >= 100) return { kind: 'priced', value: 0 };
   const rows = parsePriceRows(tool?.dynamicprice);
 
   if (!rows.length) {
@@ -281,8 +319,11 @@ export function priceStep(tool, values) {
   }
 
   const row = billedRow(rows, selected);
-  if (row) return rowPrice(row, tool, selected, discounted);
-  return { kind: 'unknown' };
+  if (!row) return { kind: 'unknown' };
+  const price = rowPrice(row, tool, selected, discounted);
+  // A note names list rates.
+  if (discount > 0 && price.kind === 'metered' && price.note) price.note += ` A ${discount}% discount comes off.`;
+  return price;
 }
 
 /**

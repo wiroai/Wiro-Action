@@ -119,7 +119,7 @@ for models that read images and documents. `params` adds Chat Completions fields
 
 Before it starts, the action estimates the price, logs it and sets the `estimated-cost` output:
 
-- **model mode:** the model's price for the settings you send, defaults included, as its page on wiro.ai shows it.
+- **model mode:** the model's price for the settings you send, defaults included and a discount on the model taken off, as its page on wiro.ai shows it.
 - **workflow mode:** the sum of those prices over the steps that lead to the End node, plus the creator's fee of a priced gallery workflow. For a workflow whose steps are hidden from you, the estimate Wiro AI gives.
 - **llm mode:** an upper estimate from the model's prices per token, with the input counted from the prompt and files and the output from `max_tokens`, or from the model's output limit when `max_tokens` is not set.
 

@@ -140,6 +140,44 @@ describe('priceStep', () => {
     assert.equal(priceModelRun(plain, { inputImage: ['a.png', 'b.png'], samples: '2' }).value, 0.06, 'no such price');
   });
 
+  it('counts the output files of a run', () => {
+    const image = { id: 'inputImage', type: 'combinefileinput', required: true };
+    const prompt = { id: 'prompt', type: 'textarea' };
+    const sizes = {
+      id: 'targetSizes',
+      type: 'multi-input',
+      required: true,
+      defaultvalue: '1024x1024;1920x1080;1080x1920',
+    };
+    const perFile = (...items) =>
+      tool([{ inputs: {}, price: 0.059, priceMethod: 'per-output-file' }], { parameters: [{ items }] });
+    const resize = perFile(image, sizes, prompt);
+    const converter = perFile(image, select('outputFormat', 'png', ['png', 'jpeg']));
+    const three = { inputImage: ['a.png', 'b.png', 'c.png'] };
+    for (const [model, params, files, cost] of [
+      // One file for each size: the model's own three sizes, or the ones the run sends.
+      [resize, {}, { inputImage: ['a.png'] }, 0.177],
+      [resize, { targetSizes: '1200x628;1080x1080' }, {}, 0.118],
+      [resize, { targetSizes: '1200x628, 1080x1080,' }, {}, 0.118],
+      [resize, { targetSizes: ['1200x628'] }, {}, 0.059],
+      // One file for each input file on a model without a prompt.
+      [converter, {}, three, 0.177],
+      [converter, { inputImage: 'https://x.test/1.png,https://x.test/2.png' }, {}, 0.118],
+      [converter, {}, {}, 0.059],
+      // A model with a prompt makes one file from all of them.
+      [perFile(image, prompt), {}, three, 0.059],
+      [perFile(image, prompt), { samples: 2 }, three, 0.118],
+      // The most a run can make: maxImages, 4 separate images on Wan 2.7 Image, 8 images at 8K on Kandinsky ImageSR.
+      [perFile(image, prompt), { maxImages: '3' }, three, 0.177],
+      [perFile(image, prompt), { samples: 6, enableSequential: 'false' }, {}, 0.236],
+      [perFile(image, prompt), { samples: 6, enableSequential: 'true' }, {}, 0.354],
+      [perFile(image), { maxSize: '8K' }, { inputImage: Array.from({ length: 10 }, (_, i) => `${i}.png`) }, 0.472],
+      [perFile(image), { maxSize: '4K' }, { inputImage: Array.from({ length: 10 }, (_, i) => `${i}.png`) }, 0.59],
+    ]) {
+      assert.equal(priceModelRun(model, params, files).value, cost, JSON.stringify([params, files]));
+    }
+  });
+
   it('prices input audio and video per second, each input at most maxSeconds', () => {
     const vsr = tool([
       { inputs: { resolution: '720p' }, price: 0.015, priceMethod: 'per-input-video-second', maxSeconds: 60 },
@@ -233,6 +271,21 @@ describe('priceStep', () => {
       priceStep(tool([{ inputs: {}, price: 0.2, priceMethod: 'per-run' }], { discount: '25' }), {}).value,
       0.15,
     );
+  });
+
+  it('says that a discount comes off the rates in a note', () => {
+    const reported = [{ inputs: {}, price: 0, priceMethod: 'reported-price', note: '1 MP $0.003.' }];
+    assert.equal(priceStep(tool(reported, { discount: 50 }), {}).note, '1 MP $0.003. A 50% discount comes off.');
+    assert.equal(priceStep(tool(reported), {}).note, '1 MP $0.003.');
+  });
+
+  it('is free after a 100% discount, however the model is priced', () => {
+    const free = { kind: 'priced', value: 0 };
+    const reported = [{ inputs: {}, price: 0, priceMethod: 'reported-price', note: '$0.14 per 1M tokens' }];
+    assert.deepEqual(priceStep(tool(reported, { discount: 100 }), {}), free);
+    assert.deepEqual(priceStep(tool(null, { discount: '100', cps: '0.0006' }), {}), free);
+    const estimate = sumEstimate([{ label: 'tts', tool: {}, price: priceStep(tool(reported, { discount: 100 }), {}) }]);
+    enforceMaxCost(estimate, 0.01, 'The run');
   });
 });
 
