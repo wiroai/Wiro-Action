@@ -266,6 +266,13 @@ describe('priceStep', () => {
       [{}, ['old.tiff'], 0.12, 0.3],
       [{ inputImage: 'https://example.com/a.jpg' }, ['photo.jpg'], 0.24, 0.42],
       [{ width: 'auto' }, [], 0.06, 0.24],
+      // An image at an http address is always one block.
+      [{ inputImage: 'http://example.com/a.jpg' }, ['photo.jpg'], 0.24],
+      // At width 0 and height 0 the output has the size of the input image.
+      [{ width: 0, height: '0' }, ['icon.png'], 0.12],
+      [{ width: 0, height: 0 }, ['icon.png', 'photo.jpg'], 0.3],
+      [{ width: 0, height: 0 }, ['photo.jpg', 'old.tiff'], 0.24, 0.6],
+      [{ width: 0, height: 0 }, [], 0.06, 0.24],
     ]) {
       const price = { kind: 'priced', value, method: 'per-output-megapixel', ...(most ? { most } : {}) };
       const files = images.length ? { inputImage: images } : {};
@@ -273,6 +280,22 @@ describe('priceStep', () => {
     }
     const half = priceModelRun({ ...flex, discount: 50 }, {}, { inputImage: ['old.tiff'] });
     assert.deepEqual([half.value, half.most], [0.06, 0.15]);
+  });
+
+  it('gives the output the size of the input image on a model without a width and a height', () => {
+    // wiro/img-to-img-flux
+    const flux = tool([{ inputs: {}, price: 0.02, priceExtra: 0.02, priceMethod: 'per-output-megapixel' }], {
+      parameters: [{ items: [{ id: 'inputImage', type: 'combinefileinput' }] }],
+    });
+    const sizes = { 'photo.jpg': { width: 800, height: 600 }, 'scan.png': { width: 4000, height: 3000 } };
+    const price = (params, images = []) => {
+      const { value, most } = priceModelRun(flux, params, images.length ? { inputImage: images } : {}, sizes);
+      return [value, most];
+    };
+    assert.deepEqual(price({}, ['photo.jpg']), [0.02, undefined]);
+    assert.deepEqual(price({}, ['photo.jpg', 'scan.png']), [0.24, undefined], 'the output can be over four blocks');
+    assert.deepEqual(price({}, ['photo.jpg', 'old.tiff']), [0.02, 0.08]);
+    assert.deepEqual(price({ inputImage: 'http://example.com/a.jpg' }), [0.02, 0.08], 'its size is not known');
   });
 
   it('knows prices that are set when the run ends', () => {

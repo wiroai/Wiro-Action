@@ -288,14 +288,11 @@ async function workflowMode({ apiKey, apiSecret, workspace }) {
   checkWorkflowInputs(workflow, slug, params, Object.keys(files));
   core.info(`Workflow: ${workflow.title ? `${oneLine(workflow.title)} (${slug})` : slug}`);
 
-  // Files are uploaded after the price check, so a refused run uploads nothing.
-  /** @type {Record<string, unknown>} */
-  const fileStandIns = {};
-  for (const [field, paths] of Object.entries(files)) fileStandIns[field] = paths.length === 1 ? paths[0] : paths;
+  // Files are uploaded after the price check, so a refused run uploads nothing. Their paths stand in for them.
   const estimate = await estimateWorkflowCost(
     api,
     workflow,
-    startValues(workflow.contents, { ...params, ...fileStandIns }),
+    startValues(workflow.contents, { ...params, ...files }),
     log,
     await imageSizes(files),
   );

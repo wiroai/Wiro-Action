@@ -16,6 +16,7 @@ import {
   startValues,
   stepsToRun,
   submitWorkflowRun,
+  workflowCost,
   workflowResults,
 } from '../src/workflow.js';
 import { captureLog } from './helpers.js';
@@ -301,6 +302,38 @@ describe('runWorkflow', () => {
       /Unknown input field\(s\): colour/,
     );
     await assert.rejects(run('nope-nope-AAAAA'), /Workflow not found/);
+  });
+});
+
+describe('workflowCost', () => {
+  const ended = { totalcost: '0.15', chargedcost: null };
+  /** Answers Workflow/RunDetail with these charges in turn. */
+  const answering = (...charges) => {
+    const api = {
+      reads: 0,
+      workflowRunDetail: async (token, timeoutMs) => {
+        assert.deepEqual([token, timeoutMs], ['token', 3_000], 'a read that hangs must not hold the result');
+        const chargedcost = charges[api.reads++] ?? null;
+        if (chargedcost === 'down') throw new Error('HTTP 502');
+        return { workflowrun: { ...ended, chargedcost } };
+      },
+    };
+    return api;
+  };
+
+  it('waits for the charge, and gives the list price when it does not come in time', async () => {
+    const log = captureLog();
+    const cost = (api, run = ended) => workflowCost(api, { token: 'token' }, run, { waitMs: 0, log });
+    assert.equal(await cost(answering(null, 'down', '0.06')), '0.06');
+    assert.equal(await cost(answering('0')), '0', 'a free run');
+    const there = answering();
+    assert.equal(await cost(there, { ...ended, chargedcost: '0.06' }), '0.06');
+    assert.equal(there.reads, 0);
+    assert.deepEqual(log.lines.warning, []);
+    const never = answering();
+    assert.equal(await cost(never), '0.15');
+    assert.equal(never.reads, 5);
+    assert.match(log.lines.warning[0], /The cost shown is the list price/);
   });
 });
 

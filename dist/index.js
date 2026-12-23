@@ -30089,14 +30089,22 @@ function countedImages(row, selected) {
 }
 function megapixelPrice(row, selected, sizes) {
   const blocks = ({ width: width2, height: height2 }) => Math.max(1, Math.ceil(width2 * height2 / BLOCK_PIXELS));
+  const sizeOf = (image) => Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
   const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
-  const made = width > 0 && height > 0 ? blocks({ width, height }) : null;
+  let made = null;
+  if (width > 0 && height > 0) {
+    made = blocks({ width, height });
+  } else if (width <= 0 && height <= 0) {
+    const images = IMAGE_FIELDS.flatMap((id) => filesIn(selected[id])).map(sizeOf);
+    if (images.length && images.every(Boolean)) made = Math.max(...images.map(blocks));
+  }
   const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
   let value = output(made ?? 1);
   let most = output(made ?? MOST_BLOCKS);
   for (const image of countedImages(row, selected)) {
-    const size = Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
-    const counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    const size = sizeOf(image);
+    let counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    if (/^\s*http:\/\//i.test(String(image))) counted = 1;
     value += (counted ?? 1) * toNumber(row.priceInput);
     most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
   }
@@ -30575,14 +30583,19 @@ async function waitForTask(api, handle, { deadline, pollMs, timeoutMs, cancelOnT
   }
   throw new TaskError(message);
 }
-async function taskCost(api, handle, task, tool, { reads = 5, waitMs = 1e3 } = {}) {
-  let charged = task.chargedcost;
-  for (let read = 0; read < reads && isEmpty(charged) && Number(tool?.discount) > 0; read += 1) {
+async function bookedCost(ended, readAgain, { reads = 5, waitMs = 1e3, log: log2 } = {}) {
+  let charged = ended.chargedcost;
+  for (let read = 0; read < reads && isEmpty(charged); read += 1) {
     await sleep2(waitMs);
-    const detail = await api.taskDetail(handle.token, 3e3).catch(() => void 0);
-    charged = detail?.tasklist?.[0]?.chargedcost;
+    charged = (await readAgain(3e3).catch(() => void 0))?.chargedcost;
   }
-  return isEmpty(charged) ? task.totalcost : charged;
+  if (!isEmpty(charged)) return charged;
+  log2?.warning("The charge for this run is not known yet. The cost shown is the list price, before any discount.");
+  return ended.totalcost;
+}
+async function taskCost(api, handle, task, tool, options) {
+  if (tool && !(Number(tool.discount) > 0)) return isEmpty(task.chargedcost) ? task.totalcost : task.chargedcost;
+  return bookedCost(task, async (timeoutMs) => (await api.taskDetail(handle.token, timeoutMs)).tasklist?.[0], options);
 }
 var isEmpty = (value) => value === void 0 || value === null || value === "";
 function normalizeOutputs(task) {
@@ -30691,7 +30704,7 @@ async function runModel({
       output.url
     )),
     text: extractText(task, outputs) || await readTextOutputs(outputs, log2),
-    cost: formatCost(await taskCost(api, handle, task, tool)),
+    cost: formatCost(await taskCost(api, handle, task, tool, { log: log2 })),
     elapsedSeconds: Number(task.elapsedseconds) || void 0
   };
 }
@@ -31377,6 +31390,10 @@ function workflowResults(data) {
   }
   return results;
 }
+async function workflowCost(api, handle, run2, options) {
+  const readAgain = async (timeoutMs) => (await api.workflowRunDetail(handle.token, timeoutMs)).workflowrun;
+  return bookedCost(run2, readAgain, options);
+}
 async function runWorkflow({ api, slug, input: input2, timeoutMs, pollMs, log: log2, onRun, onSubmit, refusalLimitMs }) {
   const deadline = Date.now() + timeoutMs;
   const submitting = submitWorkflowRun(api, slug, input2, deadline, log2);
@@ -31400,7 +31417,7 @@ async function runWorkflow({ api, slug, input: input2, timeoutMs, pollMs, log: l
     )),
     files: items.filter((item) => item.url),
     text: items.filter((item) => item.text).map((item) => item.text).join("\n\n"),
-    cost: formatCost(run2.chargedcost ?? run2.totalcost),
+    cost: formatCost(await workflowCost(api, handle, run2, { log: log2 })),
     elapsedSeconds: Number(run2.elapsedseconds) || void 0
   };
 }
@@ -31601,12 +31618,10 @@ async function workflowMode({ apiKey, apiSecret, workspace }) {
   if (!workflow) throw new InputError(`Workflow/Detail returned nothing for ${slug}.`);
   checkWorkflowInputs(workflow, slug, params, Object.keys(files));
   info(`Workflow: ${workflow.title ? `${oneLine(workflow.title)} (${slug})` : slug}`);
-  const fileStandIns = {};
-  for (const [field, paths] of Object.entries(files)) fileStandIns[field] = paths.length === 1 ? paths[0] : paths;
   const estimate = await estimateWorkflowCost(
     api,
     workflow,
-    startValues(workflow.contents, { ...params, ...fileStandIns }),
+    startValues(workflow.contents, { ...params, ...files }),
     log,
     await imageSizes(files)
   );

@@ -1,7 +1,14 @@
 // Workflow mode: run a saved Wiro AI workflow and collect what its End node shows.
 // See https://wiro.ai/docs/workflows
 import { InputError, TaskError, WiroApiError } from './errors.js';
-import { formatCost, normalizeOutputs, rawAnswer, REFUSAL_LIMIT_MS, withConcurrencyRetry } from './model.js';
+import {
+  bookedCost,
+  formatCost,
+  normalizeOutputs,
+  rawAnswer,
+  REFUSAL_LIMIT_MS,
+  withConcurrencyRetry,
+} from './model.js';
 import { priceStep, roundUsd, runValues, sumEstimate } from './pricing.js';
 import { oneLine } from './text.js';
 
@@ -452,6 +459,19 @@ export function workflowResults(data) {
 }
 
 /**
+ * What a completed workflow run cost. The discounts of its steps are not known here, so this always
+ * waits for the charge.
+ * @param {import('./wiro.js').RunApi} api
+ * @param {RunHandle} handle
+ * @param {any} run the completed run
+ * @param {Parameters<typeof bookedCost>[2]} [options]
+ */
+export async function workflowCost(api, handle, run, options) {
+  const readAgain = async (timeoutMs) => (await api.workflowRunDetail(handle.token, timeoutMs)).workflowrun;
+  return bookedCost(run, readAgain, options);
+}
+
+/**
  * Runs a workflow and waits for it: Workflow/Run, then Workflow/RunDetail until it ends.
  * @param {object} options
  * @param {import('./wiro.js').RunApi} options.api
@@ -489,7 +509,7 @@ export async function runWorkflow({ api, slug, input, timeoutMs, pollMs, log, on
       .filter((item) => item.text)
       .map((item) => item.text)
       .join('\n\n'),
-    cost: formatCost(run.chargedcost ?? run.totalcost),
+    cost: formatCost(await workflowCost(api, handle, run, { log })),
     elapsedSeconds: Number(run.elapsedseconds) || undefined,
   };
 }

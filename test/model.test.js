@@ -191,15 +191,23 @@ describe('taskCost', () => {
 
   it('gives the list price when the charge does not come in time', async () => {
     const api = answering();
-    assert.equal(await taskCost(api, handle, task, { discount: 60 }, { reads: 2, waitMs: 0 }), '0.15');
+    const log = captureLog();
+    assert.equal(await taskCost(api, handle, task, { discount: 60 }, { reads: 2, waitMs: 0, log }), '0.15');
+    assert.equal(api.reads, 2);
+    assert.match(log.lines.warning[0], /The cost shown is the list price/);
+  });
+
+  it('waits for the charge when the model could not be read', async () => {
+    const api = answering(null, '0.06');
+    assert.equal(await taskCost(api, handle, task, undefined, { waitMs: 0 }), '0.06');
     assert.equal(api.reads, 2);
   });
 
   it('reads nothing more when the charge is there, or without a discount', async () => {
     const api = answering('0.06');
     assert.equal(await taskCost(api, handle, task, { discount: null }), '0.15');
-    assert.equal(await taskCost(api, handle, task, undefined), '0.15');
     assert.equal(await taskCost(api, handle, { ...task, chargedcost: '0' }, { discount: 100 }), '0');
+    assert.equal(await taskCost(api, handle, { ...task, chargedcost: '0.06' }, undefined), '0.06');
     assert.equal(api.reads, 0);
   });
 });

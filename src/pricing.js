@@ -31,7 +31,7 @@ const IMAGES_TAKEN = { '2K': 100, '4K': 40, '8K': 8 };
 const SEPARATE_IMAGES = 4;
 
 // A price per megapixel counts the started blocks of 1024 x 1024 pixels: at most this many of each input image. An
-// output whose size is not known before the run is held to be no larger either.
+// output whose size can't be told before the run is held to be no larger either.
 const BLOCK_PIXELS = 1024 * 1024;
 const MOST_BLOCKS = 4;
 
@@ -220,21 +220,31 @@ function countedImages(row, selected) {
 
 /**
  * What a run costs at a price per megapixel: the output's first block, `priceExtra` for each one after it, and
- * `priceInput` for each block of an input image. Without its size, an image is one block, and at most four.
+ * `priceInput` for each block of an input image. Without a width and a height, the output has the size of the
+ * largest input image. An image whose size is not known is one block, and at most four; one at an http address
+ * is always one.
  * @param {any} row
  * @param {Record<string, unknown>} selected
  * @param {ImageSizes} sizes
  */
 function megapixelPrice(row, selected, sizes) {
   const blocks = ({ width, height }) => Math.max(1, Math.ceil((width * height) / BLOCK_PIXELS));
+  const sizeOf = (image) => (Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null);
   const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
-  const made = width > 0 && height > 0 ? blocks({ width, height }) : null;
+  let made = null;
+  if (width > 0 && height > 0) {
+    made = blocks({ width, height });
+  } else if (width <= 0 && height <= 0) {
+    const images = IMAGE_FIELDS.flatMap((id) => filesIn(selected[id])).map(sizeOf);
+    if (images.length && images.every(Boolean)) made = Math.max(...images.map(blocks));
+  }
   const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
   let value = output(made ?? 1);
   let most = output(made ?? MOST_BLOCKS);
   for (const image of countedImages(row, selected)) {
-    const size = Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
-    const counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    const size = sizeOf(image);
+    let counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    if (/^\s*http:\/\//i.test(String(image))) counted = 1;
     value += (counted ?? 1) * toNumber(row.priceInput);
     most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
   }

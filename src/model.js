@@ -335,22 +335,35 @@ export async function waitForTask(
 }
 
 /**
- * What a finished task cost. Wiro AI books the charge (`chargedcost`) a moment after the task ends.
- * Only a discount on the model makes it differ from the list price (`totalcost`), so this waits
- * for it only then.
+ * What a finished run was charged (`chargedcost`). Wiro AI books it a moment after the run ends, so this
+ * reads the run again until it is there. When it does not come in time, the list price (`totalcost`).
+ * @param {any} ended the finished task or workflow run
+ * @param {(timeoutMs: number) => Promise<any>} readAgain
+ * @param {{ reads?: number, waitMs?: number, log?: Logger }} [options]
+ */
+export async function bookedCost(ended, readAgain, { reads = 5, waitMs = 1_000, log } = {}) {
+  let charged = ended.chargedcost;
+  for (let read = 0; read < reads && isEmpty(charged); read += 1) {
+    await sleep(waitMs);
+    charged = (await readAgain(3_000).catch(() => undefined))?.chargedcost;
+  }
+  if (!isEmpty(charged)) return charged;
+  log?.warning('The charge for this run is not known yet. The cost shown is the list price, before any discount.');
+  return ended.totalcost;
+}
+
+/**
+ * What a finished task cost. Only a discount on the model makes the charge differ from the list
+ * price, so this waits for it only then, or when the model could not be read.
  * @param {import('./wiro.js').RunApi} api
  * @param {TaskHandle} handle
  * @param {any} task the finished task
  * @param {any} [tool] the model's Tool/Detail entry
+ * @param {Parameters<typeof bookedCost>[2]} [options]
  */
-export async function taskCost(api, handle, task, tool, { reads = 5, waitMs = 1_000 } = {}) {
-  let charged = task.chargedcost;
-  for (let read = 0; read < reads && isEmpty(charged) && Number(tool?.discount) > 0; read += 1) {
-    await sleep(waitMs);
-    const detail = await api.taskDetail(handle.token, 3_000).catch(() => undefined);
-    charged = detail?.tasklist?.[0]?.chargedcost;
-  }
-  return isEmpty(charged) ? task.totalcost : charged;
+export async function taskCost(api, handle, task, tool, options) {
+  if (tool && !(Number(tool.discount) > 0)) return isEmpty(task.chargedcost) ? task.totalcost : task.chargedcost;
+  return bookedCost(task, async (timeoutMs) => (await api.taskDetail(handle.token, timeoutMs)).tasklist?.[0], options);
 }
 
 /** @param {unknown} value */
@@ -524,7 +537,7 @@ export async function runModel({
     outputs,
     urls: outputs.filter((output) => output.url).map((output) => /** @type {string} */ (output.url)),
     text: extractText(task, outputs) || (await readTextOutputs(outputs, log)),
-    cost: formatCost(await taskCost(api, handle, task, tool)),
+    cost: formatCost(await taskCost(api, handle, task, tool, { log })),
     elapsedSeconds: Number(task.elapsedseconds) || undefined,
   };
 }
