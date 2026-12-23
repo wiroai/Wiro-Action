@@ -209,9 +209,10 @@ export function creatorFee(workflow) {
  * @param {any} workflow Workflow/Detail `workflow[0]`
  * @param {Record<string, unknown>} values the Start values of the run
  * @param {Logger} log
+ * @param {import('./pricing.js').ImageSizes} [sizes] the known sizes of the images in `values`
  * @returns {Promise<import('./pricing.js').Estimate>}
  */
-export async function estimateWorkflowCost(api, workflow, values, log) {
+export async function estimateWorkflowCost(api, workflow, values, log, sizes = {}) {
   const graph = graphOf(workflow?.contents);
   const nodes = graph?.nodes && typeof graph.nodes === 'object' ? graph.nodes : {};
   const fee = creatorFee(workflow);
@@ -269,7 +270,7 @@ export async function estimateWorkflowCost(api, workflow, values, log) {
     /** @type {Record<string, unknown>} */
     const input = {};
     for (const [key, value] of Object.entries(nodes[id].input ?? {})) input[key] = resolveStepValue(value, values);
-    priced.push({ label, tool, price: priceStep(tool, runValues(tool, input)) });
+    priced.push({ label, tool, price: priceStep(tool, runValues(tool, input), sizes) });
   }
   return sumEstimate([...priced, ...feeStep]);
 }

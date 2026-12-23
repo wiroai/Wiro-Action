@@ -30,6 +30,11 @@ const IMAGE_FIELDS = ['inputImage', 'inputImageUrl', 'inputImageMultiple', 'inpu
 const IMAGES_TAKEN = { '2K': 100, '4K': 40, '8K': 8 };
 const SEPARATE_IMAGES = 4;
 
+// A price per megapixel counts the started blocks of 1024 x 1024 pixels: at most this many of each input image. An
+// output whose size is not known before the run is held to be no larger either.
+const BLOCK_PIXELS = 1024 * 1024;
+const MOST_BLOCKS = 4;
+
 /** Rough token sizes for llm mode estimates. */
 export const TOKENS_PER_IMAGE = 1_600;
 export const TOKENS_PER_PDF_PAGE = 1_600;
@@ -39,6 +44,7 @@ export const CHARS_PER_TOKEN = 3;
  * @typedef {object} StepPrice
  * @property {'priced' | 'per-unit' | 'metered' | 'unknown'} kind
  * @property {number} [value] USD, for `priced`
+ * @property {number} [most] USD, for `priced`: the most it can be, when the size of an image is not known
  * @property {number} [rate] USD per unit, for `per-unit`
  * @property {string} [unit] what `rate` is charged for
  * @property {string} [method] the price list's billing method
@@ -203,14 +209,48 @@ function sameValue(expected, actual) {
 }
 
 /**
+ * The input images a price row counts: the files of the field it asks files of.
+ * @param {any} row
+ * @param {Record<string, unknown>} selected
+ */
+function countedImages(row, selected) {
+  const [key] = Object.entries(row.inputs ?? {}).findLast(([, expected]) => filesAsked(expected) !== null) ?? [];
+  return key && filesAsked(row.inputs[key]) ? filesIn(selected[key]) : [];
+}
+
+/**
+ * What a run costs at a price per megapixel: the output's first block, `priceExtra` for each one after it, and
+ * `priceInput` for each block of an input image. Without its size, an image is one block, and at most four.
+ * @param {any} row
+ * @param {Record<string, unknown>} selected
+ * @param {ImageSizes} sizes
+ */
+function megapixelPrice(row, selected, sizes) {
+  const blocks = ({ width, height }) => Math.max(1, Math.ceil((width * height) / BLOCK_PIXELS));
+  const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
+  const made = width > 0 && height > 0 ? blocks({ width, height }) : null;
+  const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
+  let value = output(made ?? 1);
+  let most = output(made ?? MOST_BLOCKS);
+  for (const image of countedImages(row, selected)) {
+    const size = Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
+    const counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    value += (counted ?? 1) * toNumber(row.priceInput);
+    most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
+  }
+  return { value, most };
+}
+
+/**
  * The amount one matched price row gives.
  * @param {any} row
  * @param {any} tool
  * @param {Record<string, unknown>} selected
  * @param {(amount: number) => number} discounted
+ * @param {ImageSizes} sizes
  * @returns {StepPrice}
  */
-function rowPrice(row, tool, selected, discounted) {
+function rowPrice(row, tool, selected, discounted, sizes) {
   const method = typeof row.priceMethod === 'string' ? row.priceMethod : '';
   const price = toNumber(row.price);
   const note = typeof row.note === 'string' && row.note.trim() ? row.note.trim() : undefined;
@@ -226,8 +266,11 @@ function rowPrice(row, tool, selected, discounted) {
   if (!BILLED_METHODS.has(method)) return { kind: 'unknown', method };
   switch (method) {
     case 'per-run':
-    case 'per-output-megapixel':
       return priced(price);
+    case 'per-output-megapixel': {
+      const { value, most } = megapixelPrice(row, selected, sizes);
+      return { ...priced(value), ...(most > value ? { most: discounted(most) } : {}) };
+    }
     case 'per-output-file': {
       // Each input image adds `priceInput` to every output file.
       const images = IMAGE_FIELDS.reduce((sum, id) => sum + countFiles(selected[id]), 0);
@@ -289,13 +332,16 @@ function billedRow(rows, selected) {
   return billed;
 }
 
+/** @typedef {Record<string, { width: number, height: number }>} ImageSizes by file path */
+
 /**
  * The price of one run, from the model's price list and the values the run sends.
  * @param {any} tool Tool/Detail `tool[0]`
  * @param {Record<string, unknown>} values from runValues, with files as arrays
+ * @param {ImageSizes} [sizes] the known sizes of the images in `values`
  * @returns {StepPrice}
  */
-export function priceStep(tool, values) {
+export function priceStep(tool, values, sizes = {}) {
   const discount = toNumber(tool?.discount);
   // Rounded to drop floating point noise such as 0.15000000000000002.
   const discounted = (amount) => roundUsd(discount > 0 ? amount * (1 - discount / 100) : amount);
@@ -320,7 +366,7 @@ export function priceStep(tool, values) {
 
   const row = billedRow(rows, selected);
   if (!row) return { kind: 'unknown' };
-  const price = rowPrice(row, tool, selected, discounted);
+  const price = rowPrice(row, tool, selected, discounted, sizes);
   // A note names list rates.
   if (discount > 0 && price.kind === 'metered' && price.note) price.note += ` A ${discount}% discount comes off.`;
   return price;
@@ -331,13 +377,14 @@ export function priceStep(tool, values) {
  * @param {any} tool
  * @param {Record<string, unknown>} params
  * @param {Record<string, string[]>} [files]
+ * @param {ImageSizes} [sizes] from imageSizes(files)
  */
-export function priceModelRun(tool, params, files = {}) {
+export function priceModelRun(tool, params, files = {}, sizes = {}) {
   const values = runValues(tool, params);
   for (const [id, paths] of Object.entries(files)) {
     values[id] = [...filesIn(params[id]), ...paths];
   }
-  return priceStep(tool, values);
+  return priceStep(tool, values, sizes);
 }
 
 /**
@@ -350,6 +397,7 @@ export function priceModelRun(tool, params, files = {}) {
 /**
  * @typedef {object} Estimate
  * @property {number | null} value the estimated USD amount, or null when nothing is known
+ * @property {number} [most] the most it can be in USD, when that is more than `value`
  * @property {EstimatePart[]} parts every step whose price is not one known amount
  * @property {string} [source] `server` when Wiro AI gave the estimate
  */
@@ -360,18 +408,24 @@ export function priceModelRun(tool, params, files = {}) {
  */
 export function sumEstimate(steps) {
   let total = 0;
+  let most = 0;
   let known = 0;
   const parts = [];
   for (const { label, tool, price } of steps) {
     if (price.kind === 'priced') {
       total += price.value ?? 0;
+      most += price.most ?? price.value ?? 0;
       known += 1;
-      if (price.basis) parts.push({ label, price, llm: isLlmTool(tool) });
+      if (price.basis || price.most) parts.push({ label, price, llm: isLlmTool(tool) });
     } else {
       parts.push({ label, price, llm: isLlmTool(tool) });
     }
   }
-  return { value: known || !steps.length ? roundUsd(total) : null, parts };
+  return {
+    value: known || !steps.length ? roundUsd(total) : null,
+    ...(most > total ? { most: roundUsd(most) } : {}),
+    parts,
+  };
 }
 
 /** The estimate's parts that keep `max-cost` from being checked: prices not known before the run. */
@@ -401,6 +455,9 @@ export function describePart(part) {
   if (price.kind === 'priced' && price.basis === 'listed')
     return `${part.label}: listed estimate, the run sets the final price`;
   if (price.kind === 'priced' && price.basis === 'average') return `${part.label}: average of past runs`;
+  if (price.kind === 'priced' && price.most) {
+    return `${part.label}: up to $${formatUsd(price.most)}, by the size of its images`;
+  }
   if (price.kind === 'per-unit') {
     const cap = price.maxSeconds ? `, each input at most ${price.maxSeconds} seconds` : '';
     return `${part.label}: $${formatUsd(price.rate ?? 0)} per ${price.unit}${cap}`;
@@ -453,6 +510,11 @@ export function enforceMaxCost(estimate, maxCost, what) {
   if (value > maxCost) {
     throw new CostError(
       `${what} was not started: the estimated cost is $${formatUsd(value)}, above max-cost $${formatUsd(maxCost)}.`,
+    );
+  }
+  if (estimate.most !== undefined && estimate.most > maxCost) {
+    throw new CostError(
+      `${what} was not started: by the size of its images it can cost up to $${formatUsd(estimate.most)}, above max-cost $${formatUsd(maxCost)}.`,
     );
   }
 }

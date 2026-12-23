@@ -125,6 +125,8 @@ Before it starts, the action estimates the price, logs it and sets the `estimate
 
 Set `max-cost` to the most a run may cost, in USD. A run whose estimate is higher does not start. Neither does a run whose price is only known after it ends, such as a model billed by run time, because the action can't confirm it stays under the limit. LLM token use inside a model or workflow run is billed when the run ends: the action leaves it out of the estimate and says so in the log.
 
+Some models are priced by the megapixels of the output and of each input image. The action reads the size of the images in `files`. An image given as a URL is estimated at one megapixel, the log says how much the run can cost at most, and `max-cost` is checked against that amount.
+
 ```yaml
 - uses: wiroai/Wiro-Action@v1
   with:

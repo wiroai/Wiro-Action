@@ -4,7 +4,16 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { InputError } from '../src/errors.js';
-import { displayPath, downloadOutputs, isTextOutput, mimeType, resolveFiles, safeFileName } from '../src/files.js';
+import {
+  displayPath,
+  downloadOutputs,
+  imageSize,
+  imageSizes,
+  isTextOutput,
+  mimeType,
+  resolveFiles,
+  safeFileName,
+} from '../src/files.js';
 import { PNG, startMockServer } from './mock-server.js';
 
 /** @type {string} */
@@ -26,6 +35,43 @@ before(async () => {
 });
 
 const shown = (files) => files.map((file) => displayPath(file, workspace));
+
+describe('image sizes', () => {
+  // The first bytes of real 1931 x 1087 images from ffmpeg and cwebp.
+  const heads = {
+    png: '89504e470d0a1a0a0000000d494844520000078b0000043f080200000082549d5b',
+    gif: '4749463839618b073f04f71f310000002400004800006c0000900000b40000d800',
+    webp: '52494646700f00005745425056503820640f0000f0bf019d012a8b073f043e9148',
+    lossless: '524946467c000000574542505650384c700000002f8a870f010710f58ffe070ca4',
+    extended: '524946461e10000057454250565038580a000000100000008a07003e0400414c50',
+    // An application segment, a table, a fill byte, then the frame header.
+    jpeg: 'ffd8ffe000104a46494600010200000100010000ffc400040000ffffc0001108043f078b03012200',
+  };
+
+  it('reads PNG, GIF, WebP and JPEG', () => {
+    for (const [format, hex] of Object.entries(heads)) {
+      assert.deepEqual(imageSize(Buffer.from(hex, 'hex')), { width: 1931, height: 1087 }, format);
+    }
+    assert.deepEqual(imageSize(PNG), { width: 1, height: 1 });
+  });
+
+  it('has no size for another file, or for one that is cut short', () => {
+    for (const data of [Buffer.alloc(0), Buffer.from('ffd8', 'hex'), Buffer.from('%PDF-1.7\n'.repeat(9))]) {
+      assert.equal(imageSize(data), null);
+    }
+    assert.equal(imageSize(Buffer.concat([Buffer.from(heads.jpeg, 'hex').subarray(0, 20), Buffer.alloc(20)])), null);
+    assert.equal(imageSize(Buffer.from(heads.png.replace('0000043f', '00000000'), 'hex')), null);
+  });
+
+  it('measures the images among the files', async () => {
+    const [photo, notes, broken] = ['size.png', 'size.md', 'broken.png'].map((name) => path.join(workspace, name));
+    await writeFile(photo, PNG);
+    await writeFile(notes, PNG);
+    await writeFile(broken, 'not an image');
+    const files = { inputImage: [photo, broken], inputDocument: [notes, photo, path.join(workspace, 'gone.png')] };
+    assert.deepEqual(await imageSizes(files), { [photo]: { width: 1, height: 1 } });
+  });
+});
 
 describe('resolveFiles', () => {
   it('takes plain paths, globs and folders', async () => {

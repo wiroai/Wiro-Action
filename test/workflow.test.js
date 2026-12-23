@@ -96,6 +96,19 @@ describe('estimateWorkflowCost', () => {
     );
   });
 
+  it('counts the size of a local image a step takes from a Start input', async () => {
+    const edit = (inputImage) => ({ id: 'node-edit', tool: 'mock/edit', depends: ['input'], input: { inputImage } });
+    const estimate = (inputImage, sizes) => {
+      const nodes = { 'node-edit': edit(inputImage), output: { id: 'output', depends: ['node-edit'], input: {} } };
+      const workflow = { contents: { version: '1', nodes, output: { image: '$node-edit.outputs' } } };
+      return estimateWorkflowCost(api, workflow, { photo: '/work/photo.jpg' }, captureLog(), sizes);
+    };
+    const sizes = { '/work/photo.jpg': { width: 1920, height: 1080 } };
+    assert.deepEqual(await estimate(['$input.photo'], sizes), { value: 0.075, parts: [] });
+    const unknown = await estimate(['$input.photo', '$node-draw.outputs'], sizes);
+    assert.deepEqual([unknown.value, unknown.most], [0.09, 0.135], 'the picture of an earlier step has no size yet');
+  });
+
   it("uses Wiro AI's estimate when the steps are hidden", async () => {
     const workflow = await detail('hidden-steps-HiDe1');
     const estimate = await estimateWorkflowCost(api, workflow, {}, captureLog());

@@ -233,6 +233,24 @@ const TOOLS = {
     ],
     dynamicprice: [{ inputs: {}, price: 0.005, priceMethod: 'per-run' }],
   },
+  'mock/edit': {
+    categories: ['image-to-image'],
+    parameters: [
+      { id: 'inputImage', type: 'combinefileinput' },
+      { id: 'prompt', type: 'textarea', required: true },
+      { id: 'width', type: 'number', defaultvalue: '2048' },
+      { id: 'height', type: 'number', defaultvalue: '1024' },
+    ],
+    dynamicprice: [
+      {
+        inputs: { inputImage: 'QUANTITY:1' },
+        price: 0.03,
+        priceExtra: 0.015,
+        priceInput: 0.015,
+        priceMethod: 'per-output-megapixel',
+      },
+    ],
+  },
   'mock/video': {
     categories: ['text-to-video', 'image-to-video'],
     parameters: [

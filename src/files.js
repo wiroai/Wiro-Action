@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs';
-import { lstat, mkdir, rename, rm, stat } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -45,6 +45,54 @@ const MIME_TYPES = {
 /** @param {string} file */
 export function mimeType(file) {
   return MIME_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+}
+
+/**
+ * The width and height of a PNG, JPEG, GIF or WebP image, or null for another file.
+ * @param {Buffer} data
+ * @returns {{ width: number, height: number } | null}
+ */
+export function imageSize(data) {
+  const text = (start, end) => data.toString('latin1', start, end);
+  const size = (width, height) => (width > 0 && height > 0 ? { width, height } : null);
+  if (data.length < 30) return null;
+  if (text(1, 4) === 'PNG') return size(data.readUInt32BE(16), data.readUInt32BE(20));
+  if (text(0, 4) === 'GIF8') return size(data.readUInt16LE(6), data.readUInt16LE(8));
+  if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') {
+    const format = text(12, 16);
+    if (format === 'VP8X') return size(data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1);
+    if (format === 'VP8L') {
+      const bits = data.readUInt32LE(21);
+      return size((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1);
+    }
+    return size(data.readUInt16LE(26) & 0x3fff, data.readUInt16LE(28) & 0x3fff);
+  }
+  if (data.readUInt16BE(0) !== 0xffd8) return null;
+  // A JPEG gives its size in its frame header (SOF), after segments of any length.
+  for (let at = 2; at + 9 <= data.length && data[at] === 0xff;) {
+    const marker = data[at + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return size(data.readUInt16BE(at + 7), data.readUInt16BE(at + 5));
+    }
+    // More 0xff bytes may stand before a marker.
+    at += marker === 0xff ? 1 : 2 + data.readUInt16BE(at + 2);
+  }
+  return null;
+}
+
+/**
+ * The sizes of the images in `files`, by path. One that can't be read here has none.
+ * @param {Record<string, string[]>} files
+ */
+export async function imageSizes(files) {
+  /** @type {Record<string, { width: number, height: number }>} */
+  const sizes = {};
+  for (const file of new Set(Object.values(files).flat())) {
+    if (!mimeType(file).startsWith('image/')) continue;
+    const size = await readFile(file).then(imageSize, () => null);
+    if (size) sizes[file] = size;
+  }
+  return sizes;
 }
 
 /**

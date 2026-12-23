@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5 (2026-12-23)
+
+- **Megapixels in the estimate.** On a model priced by megapixels, such as `black-forest-labs/flux-2-flex`, the estimate was always the price of one megapixel, so `max-cost` could let a run above your limit start. It now counts the output's `width` and `height` and the size of every input image. An edit of one 1920 x 1080 photo is estimated at $0.18 instead of $0.06.
+- The size of an image given as a URL is not known before the run. The estimate counts it as one megapixel, the log says how much the run can cost at most, and `max-cost` is checked against that amount.
+
 ## 1.1.4 (2026-12-23)
 
 - **Estimates count every output file.** `wiro/smart-resize` makes one file for each size in `targetSizes`: its three starting sizes were estimated at $0.059, the price of one file, instead of $0.177. A model without a prompt, such as a background remover or a converter, makes one file for each input file: five images on `wiro/remove-background` were estimated at $0.01 instead of $0.05. So `max-cost` could let a run above your limit start.

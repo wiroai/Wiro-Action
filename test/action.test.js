@@ -226,6 +226,23 @@ describe('dist/index.js', () => {
     assert.equal(mock.state.runs.length, runs);
   });
 
+  it('measures the images it uploads, and holds one it cannot measure to the most it can cost', async () => {
+    const runs = mock.state.runs.length;
+    const edit = { model: 'mock/edit', prompt: 'Add a sail' };
+    const file = await runAction({ ...edit, files: 'inputImage: logo.png', 'max-cost': '0.05' });
+    assert.equal(file.outputs['estimated-cost'], '0.06');
+    assert.match(file.stdout, /the estimated cost is \$0\.06, above max-cost \$0\.05\./);
+    const link = await runAction({
+      ...edit,
+      params: 'inputImage: https://example.com/logo.png',
+      'max-cost': '0.10',
+    });
+    assert.equal(link.outputs['estimated-cost'], '0.06');
+    assert.match(link.stdout, /mock\/edit: up to \$0\.105, by the size of its images/);
+    assert.match(link.stdout, /by the size of its images it can cost up to \$0\.105, above max-cost \$0\.1\./);
+    assert.equal(mock.state.runs.length, runs);
+  });
+
   it('does not start a run whose price it cannot confirm under max-cost', async () => {
     const runs = mock.state.runs.length;
     const { code, stdout } = await runAction({ model: 'mock/timed', 'max-cost': '1' });

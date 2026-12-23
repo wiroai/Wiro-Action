@@ -27043,7 +27043,7 @@ var CostError = class extends Error {
 
 // src/files.js
 import { createWriteStream } from "node:fs";
-import { lstat as lstat2, mkdir as mkdir2, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
+import { lstat as lstat2, mkdir as mkdir2, readFile, rename as rename2, rm as rm2, stat as stat2 } from "node:fs/promises";
 import path6 from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -29614,7 +29614,7 @@ function create(patterns, options) {
 }
 
 // src/version.js
-var VERSION = "1.1.4";
+var VERSION = "1.1.5";
 var USER_AGENT = `wiro-action/${VERSION} (+https://github.com/wiroai/Wiro-Action)`;
 
 // src/files.js
@@ -29653,6 +29653,40 @@ var MIME_TYPES = {
 };
 function mimeType(file) {
   return MIME_TYPES[path6.extname(file).toLowerCase()] ?? "application/octet-stream";
+}
+function imageSize(data) {
+  const text = (start, end) => data.toString("latin1", start, end);
+  const size = (width, height) => width > 0 && height > 0 ? { width, height } : null;
+  if (data.length < 30) return null;
+  if (text(1, 4) === "PNG") return size(data.readUInt32BE(16), data.readUInt32BE(20));
+  if (text(0, 4) === "GIF8") return size(data.readUInt16LE(6), data.readUInt16LE(8));
+  if (text(0, 4) === "RIFF" && text(8, 12) === "WEBP") {
+    const format = text(12, 16);
+    if (format === "VP8X") return size(data.readUIntLE(24, 3) + 1, data.readUIntLE(27, 3) + 1);
+    if (format === "VP8L") {
+      const bits = data.readUInt32LE(21);
+      return size((bits & 16383) + 1, (bits >>> 14 & 16383) + 1);
+    }
+    return size(data.readUInt16LE(26) & 16383, data.readUInt16LE(28) & 16383);
+  }
+  if (data.readUInt16BE(0) !== 65496) return null;
+  for (let at = 2; at + 9 <= data.length && data[at] === 255; ) {
+    const marker = data[at + 1];
+    if (marker >= 192 && marker <= 207 && ![196, 200, 204].includes(marker)) {
+      return size(data.readUInt16BE(at + 7), data.readUInt16BE(at + 5));
+    }
+    at += marker === 255 ? 1 : 2 + data.readUInt16BE(at + 2);
+  }
+  return null;
+}
+async function imageSizes(files) {
+  const sizes = {};
+  for (const file of new Set(Object.values(files).flat())) {
+    if (!mimeType(file).startsWith("image/")) continue;
+    const size = await readFile(file).then(imageSize, () => null);
+    if (size) sizes[file] = size;
+  }
+  return sizes;
 }
 function displayPath(file, workspace) {
   const relative = path6.relative(workspace, file);
@@ -29911,7 +29945,7 @@ function parseBaseUrl(value, name, fallback) {
 }
 
 // src/llm.js
-import { readFile } from "node:fs/promises";
+import { readFile as readFile2 } from "node:fs/promises";
 import path8 from "node:path";
 
 // src/auth.js
@@ -29960,6 +29994,8 @@ var FILE_TYPES = /* @__PURE__ */ new Set(["fileinput", "multifileinput", "multif
 var IMAGE_FIELDS = ["inputImage", "inputImageUrl", "inputImageMultiple", "inputImageUrlMultiple"];
 var IMAGES_TAKEN = { "2K": 100, "4K": 40, "8K": 8 };
 var SEPARATE_IMAGES = 4;
+var BLOCK_PIXELS = 1024 * 1024;
+var MOST_BLOCKS = 4;
 var TOKENS_PER_IMAGE = 1600;
 var TOKENS_PER_PDF_PAGE = 1600;
 var CHARS_PER_TOKEN = 3;
@@ -30047,7 +30083,26 @@ function sameValue(expected, actual) {
   if (String(expected) === String(actual)) return true;
   return isNumeric(expected) && isNumeric(actual) && Number(expected) === Number(actual);
 }
-function rowPrice(row, tool, selected, discounted) {
+function countedImages(row, selected) {
+  const [key] = Object.entries(row.inputs ?? {}).findLast(([, expected]) => filesAsked(expected) !== null) ?? [];
+  return key && filesAsked(row.inputs[key]) ? filesIn(selected[key]) : [];
+}
+function megapixelPrice(row, selected, sizes) {
+  const blocks = ({ width: width2, height: height2 }) => Math.max(1, Math.ceil(width2 * height2 / BLOCK_PIXELS));
+  const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
+  const made = width > 0 && height > 0 ? blocks({ width, height }) : null;
+  const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
+  let value = output(made ?? 1);
+  let most = output(made ?? MOST_BLOCKS);
+  for (const image of countedImages(row, selected)) {
+    const size = Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
+    const counted = size ? Math.min(blocks(size), MOST_BLOCKS) : null;
+    value += (counted ?? 1) * toNumber(row.priceInput);
+    most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
+  }
+  return { value, most };
+}
+function rowPrice(row, tool, selected, discounted, sizes) {
   const method = typeof row.priceMethod === "string" ? row.priceMethod : "";
   const price = toNumber(row.price);
   const note = typeof row.note === "string" && row.note.trim() ? row.note.trim() : void 0;
@@ -30062,8 +30117,11 @@ function rowPrice(row, tool, selected, discounted) {
   if (!BILLED_METHODS.has(method)) return { kind: "unknown", method };
   switch (method) {
     case "per-run":
-    case "per-output-megapixel":
       return priced(price);
+    case "per-output-megapixel": {
+      const { value, most } = megapixelPrice(row, selected, sizes);
+      return { ...priced(value), ...most > value ? { most: discounted(most) } : {} };
+    }
     case "per-output-file": {
       const images = IMAGE_FIELDS.reduce((sum, id) => sum + countFiles(selected[id]), 0);
       return priced((price + images * toNumber(row.priceInput)) * outputFiles(tool, selected));
@@ -30112,7 +30170,7 @@ function billedRow(rows, selected) {
   }
   return billed;
 }
-function priceStep(tool, values) {
+function priceStep(tool, values, sizes = {}) {
   const discount = toNumber(tool?.discount);
   const discounted = (amount) => roundUsd(discount > 0 ? amount * (1 - discount / 100) : amount);
   if (discount >= 100) return { kind: "priced", value: 0 };
@@ -30131,31 +30189,37 @@ function priceStep(tool, values) {
   }
   const row = billedRow(rows, selected);
   if (!row) return { kind: "unknown" };
-  const price = rowPrice(row, tool, selected, discounted);
+  const price = rowPrice(row, tool, selected, discounted, sizes);
   if (discount > 0 && price.kind === "metered" && price.note) price.note += ` A ${discount}% discount comes off.`;
   return price;
 }
-function priceModelRun(tool, params, files = {}) {
+function priceModelRun(tool, params, files = {}, sizes = {}) {
   const values = runValues(tool, params);
   for (const [id, paths] of Object.entries(files)) {
     values[id] = [...filesIn(params[id]), ...paths];
   }
-  return priceStep(tool, values);
+  return priceStep(tool, values, sizes);
 }
 function sumEstimate(steps) {
   let total = 0;
+  let most = 0;
   let known = 0;
   const parts = [];
   for (const { label, tool, price } of steps) {
     if (price.kind === "priced") {
       total += price.value ?? 0;
+      most += price.most ?? price.value ?? 0;
       known += 1;
-      if (price.basis) parts.push({ label, price, llm: isLlmTool(tool) });
+      if (price.basis || price.most) parts.push({ label, price, llm: isLlmTool(tool) });
     } else {
       parts.push({ label, price, llm: isLlmTool(tool) });
     }
   }
-  return { value: known || !steps.length ? roundUsd(total) : null, parts };
+  return {
+    value: known || !steps.length ? roundUsd(total) : null,
+    ...most > total ? { most: roundUsd(most) } : {},
+    parts
+  };
 }
 function unboundedParts(estimate) {
   return estimate.parts.filter((part) => {
@@ -30177,6 +30241,9 @@ function describePart(part) {
   if (price.kind === "priced" && price.basis === "listed")
     return `${part.label}: listed estimate, the run sets the final price`;
   if (price.kind === "priced" && price.basis === "average") return `${part.label}: average of past runs`;
+  if (price.kind === "priced" && price.most) {
+    return `${part.label}: up to $${formatUsd(price.most)}, by the size of its images`;
+  }
   if (price.kind === "per-unit") {
     const cap = price.maxSeconds ? `, each input at most ${price.maxSeconds} seconds` : "";
     return `${part.label}: $${formatUsd(price.rate ?? 0)} per ${price.unit}${cap}`;
@@ -30211,6 +30278,11 @@ function enforceMaxCost(estimate, maxCost, what) {
   if (value > maxCost) {
     throw new CostError(
       `${what} was not started: the estimated cost is $${formatUsd(value)}, above max-cost $${formatUsd(maxCost)}.`
+    );
+  }
+  if (estimate.most !== void 0 && estimate.most > maxCost) {
+    throw new CostError(
+      `${what} was not started: by the size of its images it can cost up to $${formatUsd(estimate.most)}, above max-cost $${formatUsd(maxCost)}.`
     );
   }
 }
@@ -30665,7 +30737,7 @@ async function buildUserContent(prompt, files, workspace) {
   for (const file of files) {
     const shown = displayPath(file, workspace);
     const ext2 = path8.extname(file).toLowerCase();
-    const data = await readFile(file);
+    const data = await readFile2(file);
     if (IMAGE_TYPES[ext2]) {
       parts.push({ type: "text", text: `Image: ${shown}` });
       parts.push({
@@ -31122,7 +31194,7 @@ function creatorFee(workflow) {
   const listed = Number(workflow?.ispublic) === 1 && Number(workflow?.status) === 2;
   return Number(workflow?.ismonetized) === 1 && listed ? amount(workflow.amount) : 0;
 }
-async function estimateWorkflowCost(api, workflow, values, log2) {
+async function estimateWorkflowCost(api, workflow, values, log2, sizes = {}) {
   const graph = graphOf(workflow?.contents);
   const nodes = graph?.nodes && typeof graph.nodes === "object" ? graph.nodes : {};
   const fee = creatorFee(workflow);
@@ -31178,7 +31250,7 @@ async function estimateWorkflowCost(api, workflow, values, log2) {
     }
     const input2 = {};
     for (const [key, value] of Object.entries(nodes[id].input ?? {})) input2[key] = resolveStepValue(value, values);
-    priced.push({ label, tool, price: priceStep(tool, runValues(tool, input2)) });
+    priced.push({ label, tool, price: priceStep(tool, runValues(tool, input2), sizes) });
   }
   return sumEstimate([...priced, ...feeStep]);
 }
@@ -31455,7 +31527,7 @@ async function modelMode({ apiKey, apiSecret, workspace }) {
       info(`Required parameters you left out get their defaults: ${list.join(", ")}.`);
     }
   }
-  const price = tool ? priceModelRun(tool, params, files) : { kind: "unknown" };
+  const price = tool ? priceModelRun(tool, params, files, await imageSizes(files)) : { kind: "unknown" };
   reportEstimate(sumEstimate([{ label: model.id, tool, price }]), options.maxCost, "The run");
   let handle;
   let pending;
@@ -31535,7 +31607,8 @@ async function workflowMode({ apiKey, apiSecret, workspace }) {
     api,
     workflow,
     startValues(workflow.contents, { ...params, ...fileStandIns }),
-    log
+    log,
+    await imageSizes(files)
   );
   reportEstimate(estimate, options.maxCost, "The workflow run");
   const runInput = { ...params };
