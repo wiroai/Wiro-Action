@@ -14,6 +14,7 @@ import {
   runModel,
   stopTask,
   submitRun,
+  taskCost,
   urlFieldFor,
 } from '../src/model.js';
 import { createRunApi } from '../src/wiro.js';
@@ -162,6 +163,44 @@ describe('runModel', () => {
       run('mock/balance'),
       /Insufficient balance\. Add funds at https:\/\/wiro\.ai\/panel\/billing\./,
     );
+  });
+});
+
+describe('taskCost', () => {
+  const handle = { taskId: '1', token: 'token' };
+  const task = { totalcost: '0.15', chargedcost: null };
+  /** Answers Task/Detail with these charges in turn. */
+  const answering = (...charges) => {
+    const api = {
+      reads: 0,
+      taskDetail: async (token, timeoutMs) => {
+        assert.deepEqual([token, timeoutMs], ['token', 3_000], 'a read that hangs must not hold the result');
+        const chargedcost = charges[api.reads++] ?? null;
+        if (chargedcost === 'down') throw new WiroApiError('HTTP 502');
+        return { tasklist: [{ ...task, chargedcost }] };
+      },
+    };
+    return api;
+  };
+
+  it('waits for the charge of a model with a discount', async () => {
+    const api = answering(null, 'down', '0.06');
+    assert.equal(await taskCost(api, handle, task, { discount: 60 }, { waitMs: 0 }), '0.06');
+    assert.equal(api.reads, 3);
+  });
+
+  it('gives the list price when the charge does not come in time', async () => {
+    const api = answering();
+    assert.equal(await taskCost(api, handle, task, { discount: 60 }, { reads: 2, waitMs: 0 }), '0.15');
+    assert.equal(api.reads, 2);
+  });
+
+  it('reads nothing more when the charge is there, or without a discount', async () => {
+    const api = answering('0.06');
+    assert.equal(await taskCost(api, handle, task, { discount: null }), '0.15');
+    assert.equal(await taskCost(api, handle, task, undefined), '0.15');
+    assert.equal(await taskCost(api, handle, { ...task, chargedcost: '0' }, { discount: 100 }), '0');
+    assert.equal(api.reads, 0);
   });
 });
 

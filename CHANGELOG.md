@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4 (2026-12-23)
+
+- **Estimates count every output file.** `wiro/smart-resize` makes one file for each size in `targetSizes`: its three starting sizes were estimated at $0.059, the price of one file, instead of $0.177. A model without a prompt, such as a background remover or a converter, makes one file for each input file: five images on `wiro/remove-background` were estimated at $0.01 instead of $0.05. So `max-cost` could let a run above your limit start.
+- `maxImages`, the most images a model such as `bytedance/seedream-v4-5` may make, counts in the estimate: the model can make that many, and each one is billed.
+- A run of a model with a 100% discount is estimated at $0, so `max-cost` no longer refuses one whose price is set when it ends.
+- `cost` is what you were charged. In model mode it was the list price, also for a model with a discount.
+
 ## 1.1.3 (2026-12-22)
 
 - **Input images in the estimate.** On some models, each input image adds an amount to the price of every output file. The estimate now counts it, also for the files in `files`, before they are uploaded. An image at $0.006 that adds $0.01 for each input image is estimated at $0.078 for two input images and `samples: 3`. A mask or a markup is not counted.
