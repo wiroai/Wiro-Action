@@ -4,7 +4,8 @@
 
 - **Megapixels in the estimate.** On a model priced by megapixels, such as `black-forest-labs/flux-2-flex`, the estimate was always the price of one megapixel, so `max-cost` could let a run above your limit start. It now counts the output's `width` and `height` and the size of every input image. An edit of one 1920 x 1080 photo is estimated at $0.18 instead of $0.06.
 - When a run has no width and height, as on `wiro/img-to-img-flux`, or both are 0, the output counts at the size of its largest input image: $0.02 for an 800 x 600 photo and $0.24 for a 4000 x 3000 one.
-- The size of an image given as an `https` URL is not known before the run. The estimate counts it as one megapixel, the log says how much the run can cost at most, and `max-cost` is checked against that amount. An image at an `http` address is always billed as one megapixel.
+- The size of an image given as an `https` URL is not known before the run. The estimate counts it as one megapixel, the log says how much the run can cost at most, and `max-cost` is checked against that amount. An input image at an `http` address is always billed as one megapixel.
+- When the output takes the size of an image given as a URL, the price is not known before the run. The log says so, and a run with `max-cost` does not start. Put the image in `files`, or set a width and a height on a model that has them.
 - In workflow mode, a file with a comma in its name counted as two files in the estimate. It counts as one now.
 - **The cost of a workflow run is what you were charged.** `cost`, the log and the job summary could show the list price of a step with a discount: $0.15 instead of $0.06 with `wiro/minimax-h3-turbo`. The action now waits up to a few seconds for the charge. In model mode it also does so when it could not read the model's details. If the charge does not come in time, `cost` is the list price and the log says so.
 

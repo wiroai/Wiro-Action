@@ -30092,11 +30092,13 @@ function megapixelPrice(row, selected, sizes) {
   const sizeOf = (image) => Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null;
   const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
   let made = null;
+  let limited = true;
   if (width > 0 && height > 0) {
     made = blocks({ width, height });
   } else if (width <= 0 && height <= 0) {
     const images = IMAGE_FIELDS.flatMap((id) => filesIn(selected[id])).map(sizeOf);
-    if (images.length && images.every(Boolean)) made = Math.max(...images.map(blocks));
+    limited = images.every(Boolean);
+    if (images.length && limited) made = Math.max(...images.map(blocks));
   }
   const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
   let value = output(made ?? 1);
@@ -30108,7 +30110,7 @@ function megapixelPrice(row, selected, sizes) {
     value += (counted ?? 1) * toNumber(row.priceInput);
     most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
   }
-  return { value, most };
+  return { value, most: limited ? most : null };
 }
 function rowPrice(row, tool, selected, discounted, sizes) {
   const method = typeof row.priceMethod === "string" ? row.priceMethod : "";
@@ -30128,6 +30130,7 @@ function rowPrice(row, tool, selected, discounted, sizes) {
       return priced(price);
     case "per-output-megapixel": {
       const { value, most } = megapixelPrice(row, selected, sizes);
+      if (most === null) return priced(value, "image");
       return { ...priced(value), ...most > value ? { most: discounted(most) } : {} };
     }
     case "per-output-file": {
@@ -30233,7 +30236,7 @@ function unboundedParts(estimate) {
   return estimate.parts.filter((part) => {
     const { kind, basis } = part.price;
     if (part.llm && kind !== "unknown") return false;
-    return kind !== "priced" || basis === "average" || basis === "listed";
+    return kind !== "priced" || basis !== void 0;
   });
 }
 var HIDDEN_REASONS = {
@@ -30249,6 +30252,8 @@ function describePart(part) {
   if (price.kind === "priced" && price.basis === "listed")
     return `${part.label}: listed estimate, the run sets the final price`;
   if (price.kind === "priced" && price.basis === "average") return `${part.label}: average of past runs`;
+  if (price.kind === "priced" && price.basis === "image")
+    return `${part.label}: its output takes the size of an input image, which is not known before the run`;
   if (price.kind === "priced" && price.most) {
     return `${part.label}: up to $${formatUsd(price.most)}, by the size of its images`;
   }

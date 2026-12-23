@@ -31,7 +31,7 @@ const IMAGES_TAKEN = { '2K': 100, '4K': 40, '8K': 8 };
 const SEPARATE_IMAGES = 4;
 
 // A price per megapixel counts the started blocks of 1024 x 1024 pixels: at most this many of each input image. An
-// output whose size can't be told before the run is held to be no larger either.
+// output whose size its settings don't tell is held to be no larger either.
 const BLOCK_PIXELS = 1024 * 1024;
 const MOST_BLOCKS = 4;
 
@@ -48,7 +48,8 @@ export const CHARS_PER_TOKEN = 3;
  * @property {number} [rate] USD per unit, for `per-unit`
  * @property {string} [unit] what `rate` is charged for
  * @property {string} [method] the price list's billing method
- * @property {string} [basis] `listed` or `average` when the amount is an estimate of its own
+ * @property {string} [basis] what the amount is when the run can cost more: a `listed` estimate, the `average` of
+ *   past runs, or an output with the size of an `image` whose size is not known, counted as one megapixel
  * @property {string} [note] the price list's note
  * @property {number} [maxSeconds] for a price per second of input audio or video: the most
  *   seconds each input counts
@@ -222,7 +223,7 @@ function countedImages(row, selected) {
  * What a run costs at a price per megapixel: the output's first block, `priceExtra` for each one after it, and
  * `priceInput` for each block of an input image. Without a width and a height, the output has the size of the
  * largest input image. An image whose size is not known is one block, and at most four; one at an http address
- * is always one.
+ * is always one. An output with the size of such an image has no such limit: `most` is null.
  * @param {any} row
  * @param {Record<string, unknown>} selected
  * @param {ImageSizes} sizes
@@ -232,11 +233,13 @@ function megapixelPrice(row, selected, sizes) {
   const sizeOf = (image) => (Object.hasOwn(sizes, String(image)) ? sizes[String(image)] : null);
   const [width, height] = [toNumber(selected.width), toNumber(selected.height)];
   let made = null;
+  let limited = true;
   if (width > 0 && height > 0) {
     made = blocks({ width, height });
   } else if (width <= 0 && height <= 0) {
     const images = IMAGE_FIELDS.flatMap((id) => filesIn(selected[id])).map(sizeOf);
-    if (images.length && images.every(Boolean)) made = Math.max(...images.map(blocks));
+    limited = images.every(Boolean);
+    if (images.length && limited) made = Math.max(...images.map(blocks));
   }
   const output = (count) => toNumber(row.price) + (count - 1) * toNumber(row.priceExtra);
   let value = output(made ?? 1);
@@ -248,7 +251,7 @@ function megapixelPrice(row, selected, sizes) {
     value += (counted ?? 1) * toNumber(row.priceInput);
     most += (counted ?? MOST_BLOCKS) * toNumber(row.priceInput);
   }
-  return { value, most };
+  return { value, most: limited ? most : null };
 }
 
 /**
@@ -279,6 +282,7 @@ function rowPrice(row, tool, selected, discounted, sizes) {
       return priced(price);
     case 'per-output-megapixel': {
       const { value, most } = megapixelPrice(row, selected, sizes);
+      if (most === null) return priced(value, 'image');
       return { ...priced(value), ...(most > value ? { most: discounted(most) } : {}) };
     }
     case 'per-output-file': {
@@ -444,8 +448,8 @@ export function unboundedParts(estimate) {
     const { kind, basis } = part.price;
     // LLM token use is billed when the run ends and is reported instead.
     if (part.llm && kind !== 'unknown') return false;
-    // An average of past runs or a listed estimate is not a limit the run keeps to.
-    return kind !== 'priced' || basis === 'average' || basis === 'listed';
+    // An amount with a basis is not a limit the run keeps to.
+    return kind !== 'priced' || basis !== undefined;
   });
 }
 
@@ -465,6 +469,8 @@ export function describePart(part) {
   if (price.kind === 'priced' && price.basis === 'listed')
     return `${part.label}: listed estimate, the run sets the final price`;
   if (price.kind === 'priced' && price.basis === 'average') return `${part.label}: average of past runs`;
+  if (price.kind === 'priced' && price.basis === 'image')
+    return `${part.label}: its output takes the size of an input image, which is not known before the run`;
   if (price.kind === 'priced' && price.most) {
     return `${part.label}: up to $${formatUsd(price.most)}, by the size of its images`;
   }

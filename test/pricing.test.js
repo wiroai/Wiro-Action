@@ -271,13 +271,18 @@ describe('priceStep', () => {
       // At width 0 and height 0 the output has the size of the input image.
       [{ width: 0, height: '0' }, ['icon.png'], 0.12],
       [{ width: 0, height: 0 }, ['icon.png', 'photo.jpg'], 0.3],
-      [{ width: 0, height: 0 }, ['photo.jpg', 'old.tiff'], 0.24, 0.6],
       [{ width: 0, height: 0 }, [], 0.06, 0.24],
     ]) {
       const price = { kind: 'priced', value, method: 'per-output-megapixel', ...(most ? { most } : {}) };
       const files = images.length ? { inputImage: images } : {};
       assert.deepEqual(priceModelRun(flex, params, files, sizes), price, JSON.stringify({ params, images }));
     }
+    const files = { inputImage: ['photo.jpg', 'old.tiff'] };
+    assert.deepEqual(
+      priceModelRun(flex, { width: 0, height: 0 }, files, sizes),
+      { kind: 'priced', value: 0.24, method: 'per-output-megapixel', basis: 'image' },
+      'the output can be over four blocks, so there is no most it can cost',
+    );
     const half = priceModelRun({ ...flex, discount: 50 }, {}, { inputImage: ['old.tiff'] });
     assert.deepEqual([half.value, half.most], [0.06, 0.15]);
   });
@@ -288,14 +293,29 @@ describe('priceStep', () => {
       parameters: [{ items: [{ id: 'inputImage', type: 'combinefileinput' }] }],
     });
     const sizes = { 'photo.jpg': { width: 800, height: 600 }, 'scan.png': { width: 4000, height: 3000 } };
-    const price = (params, images = []) => {
-      const { value, most } = priceModelRun(flux, params, images.length ? { inputImage: images } : {}, sizes);
+    const price = (images) => {
+      const { value, most } = priceModelRun(flux, {}, { inputImage: images }, sizes);
       return [value, most];
     };
-    assert.deepEqual(price({}, ['photo.jpg']), [0.02, undefined]);
-    assert.deepEqual(price({}, ['photo.jpg', 'scan.png']), [0.24, undefined], 'the output can be over four blocks');
-    assert.deepEqual(price({}, ['photo.jpg', 'old.tiff']), [0.02, 0.08]);
-    assert.deepEqual(price({ inputImage: 'http://example.com/a.jpg' }), [0.02, 0.08], 'its size is not known');
+    assert.deepEqual(price(['photo.jpg']), [0.02, undefined]);
+    assert.deepEqual(price(['photo.jpg', 'scan.png']), [0.24, undefined], 'the output can be over four blocks');
+    // While the size of one image is not known, the output can be any size: max-cost does not start the run.
+    for (const inputImage of [
+      'https://example.com/a.jpg',
+      'http://example.com/a.jpg',
+      'old.tiff',
+      ['scan.png', 'old.tiff'],
+    ]) {
+      const estimate = sumEstimate([
+        { label: 'flux', tool: flux, price: priceModelRun(flux, { inputImage }, {}, sizes) },
+      ]);
+      assert.deepEqual([estimate.value, estimate.most], [0.02, undefined]);
+      assert.throws(
+        () => enforceMaxCost(estimate, 1, 'The run'),
+        /under max-cost \$1 before it runs\. flux: its output takes the size of an input image, which is not known before the run\. Remove/,
+      );
+      assert.doesNotThrow(() => enforceMaxCost(estimate, undefined, 'The run'));
+    }
   });
 
   it('knows prices that are set when the run ends', () => {

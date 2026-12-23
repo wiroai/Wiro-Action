@@ -262,6 +262,17 @@ describe('dist/index.js', () => {
     assert.equal(link.outputs['estimated-cost'], '0.06');
     assert.match(link.stdout, /mock\/edit: up to \$0\.105, by the size of its images/);
     assert.match(link.stdout, /by the size of its images it can cost up to \$0\.105, above max-cost \$0\.1\./);
+    // At width 0 and height 0 the output is as large as that image, so nothing limits its price.
+    const sized = await runAction({
+      ...edit,
+      params: 'inputImage: https://example.com/logo.png\nwidth: 0\nheight: 0',
+      'max-cost': '1',
+    });
+    assert.equal(sized.outputs['estimated-cost'], '0.045');
+    assert.match(
+      sized.stdout,
+      /can't be confirmed under max-cost \$1 before it runs\. mock\/edit: its output takes the size of an input image/,
+    );
     assert.equal(mock.state.runs.length, runs);
   });
 
