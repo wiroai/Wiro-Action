@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.3 (2026-12-22)
+
+- **Input images in the estimate.** On some models, each input image adds an amount to the price of every output file. The estimate now counts it, also for the files in `files`, before they are uploaded. An image at $0.006 that adds $0.01 for each input image is estimated at $0.078 for two input images and `samples: 3`. A mask or a markup is not counted.
+- For a model that takes the number of images in `n`, the estimate counts all of them. `alibaba/qwen-image-3-0` with `n: 3` was estimated at $0.04, the price of one image, instead of $0.12.
+
 ## 1.1.2 (2026-12-21)
 
 - **Estimates by file count.** For a model priced by how many files a run gets, the estimate now uses the price Wiro AI bills. With two or more images, `qwen/qwen-image-2-1` was estimated at its price without an image: $0.03 instead of $0.05 at the default size, and $0.04 instead of $0.13 at another aspect ratio. So `max-cost` could let a run above your limit start.

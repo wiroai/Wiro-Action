@@ -147,6 +147,18 @@ describe('estimateWorkflowCost', () => {
     ]);
   });
 
+  it('counts the input images of a step, from Start and from an earlier step', async () => {
+    const dynamicprice = [{ inputs: {}, price: 0.006, priceMethod: 'per-output-file', priceInput: 0.01 }];
+    const models = { toolDetail: async () => ({ tool: [{ parameters: [], dynamicprice }] }) };
+    const input = { inputImage: ['$input.photos', '$node-a.outputs'], samples: '3' };
+    const workflow = {
+      contents: { nodes: { 'node-b': { tool: 'mock/edit', input }, output: { depends: ['node-b'] } } },
+    };
+    const cost = async (photos) => (await estimateWorkflowCost(models, workflow, { photos }, captureLog())).value;
+    assert.equal(await cost('boat, final.png'), 0.078, 'one local file');
+    assert.equal(await cost(['a.png', 'b.png']), 0.108);
+  });
+
   it('cannot price a step whose model it cannot read', async () => {
     const workflow = {
       contents: {
